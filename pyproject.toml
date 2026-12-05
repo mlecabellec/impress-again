@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "impress-again"
+version = "0.1.0"
+description = "Autonomous Python presentation generator for impress.js with DOT graph layout, dynamic slide masking, rich diagrams, and single-file bundling."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "click>=8.1.7",
+    "jinja2>=3.1.4",
+    "markdown>=3.7",
+    "pydot>=3.0.2",
+    "pyyaml>=6.0.2",
+]
+
+[project.scripts]
+impress-again = "impress_again.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pyinstaller>=6.11.0",
+    "beautifulsoup4>=4.12.3",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/impress_again"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

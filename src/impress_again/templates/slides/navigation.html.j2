@@ -1,0 +1,48 @@
+<div class="ia-slide ia-slide-navigation ia-nav-{{ nav_kind }}">
+  <header class="ia-slide-header">
+    <h1 class="ia-slide-title">{{ slide.display_title() }}</h1>
+    <span class="ia-badge">{{ 'Graph Overview' if nav_kind == 'overview' else 'Branch Navigation' }}</span>
+  </header>
+  <div class="ia-slide-body ia-nav-body">
+    {% if nav_kind == 'overview' %}
+    <div class="ia-nav-graph-canvas" data-nav-canvas="overview"></div>
+    <div class="ia-nav-grid">
+      {% for link in overview_links %}
+      <a href="#{{ link.target_id }}" class="ia-slide-link ia-nav-card" data-slide-target="{{ link.target_id }}">
+        <span class="ia-nav-card-title">{{ link.target_label }}</span>
+        <span class="ia-nav-card-meta">{{ link.edge_label }} · #{{ link.target_id }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="ia-nav-branches">
+      {% if outgoing_links %}
+      <div class="ia-nav-section">
+        <h2>Continue To</h2>
+        <div class="ia-nav-grid">
+          {% for link in outgoing_links %}
+          <a href="#{{ link.target_id }}" class="ia-slide-link ia-nav-card ia-nav-card-primary" data-slide-target="{{ link.target_id }}">
+            <span class="ia-nav-card-title">{{ link.edge_label }}</span>
+            <span class="ia-nav-card-meta">→ {{ link.target_label }} (#{{ link.target_id }})</span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if incoming_links %}
+      <div class="ia-nav-section">
+        <h2>Return</h2>
+        <div class="ia-nav-grid">
+          {% for link in incoming_links %}
+          <a href="#{{ link.target_id }}" class="ia-slide-link ia-nav-card ia-nav-card-secondary" data-slide-target="{{ link.target_id }}">
+            <span class="ia-nav-card-title">{{ link.edge_label }}</span>
+            <span class="ia-nav-card-meta">← {{ link.target_label }}</span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>

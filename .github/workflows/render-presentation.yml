@@ -1,0 +1,65 @@
+# Example GitHub Actions workflow demonstrating automated presentation rendering
+# with impress-again (producing both multi-file and single-file HTML5 artifacts).
+name: Render Presentation Example
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "tests/presentations/**"
+      - "src/**"
+  workflow_dispatch:
+    inputs:
+      presentation_dir:
+        description: "Path to presentation directory"
+        required: false
+        default: "tests/presentations/01_markdown_and_data"
+      single_file:
+        description: "Bundle into a single self-contained HTML file"
+        type: boolean
+        default: true
+
+jobs:
+  render-presentation:
+    # Guard so dual-forge Gitea mirrors do not execute this GitHub example job automatically
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install uv
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install impress-again
+        run: uv sync
+
+      - name: Validate presentation
+        env:
+          DECK_DIR: ${{ github.event.inputs.presentation_dir || 'tests/presentations/01_markdown_and_data' }}
+        run: uv run impress-again validate "$DECK_DIR"
+
+      - name: Render presentation
+        env:
+          DECK_DIR: ${{ github.event.inputs.presentation_dir || 'tests/presentations/01_markdown_and_data' }}
+          SINGLE_FILE: ${{ github.event.inputs.single_file || 'true' }}
+        run: |
+          if [ "$SINGLE_FILE" = "true" ]; then
+            uv run impress-again build "$DECK_DIR" -o rendered-presentation --single-file
+          else
+            uv run impress-again build "$DECK_DIR" -o rendered-presentation --multi-file
+          fi
+          ls -lh rendered-presentation
+
+      - name: Upload rendered presentation artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-presentation
+          path: rendered-presentation/

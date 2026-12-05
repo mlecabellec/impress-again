@@ -1,0 +1,20 @@
+title: "03 - Multi-DOT Graph Navigation & Dynamic Masking"
+author: "impress-again Test Suite"
+description: "Integration test exercising multi-file DOT merging, relative 3D positioning, fallback grid layout, navigation slides, custom slide template override, and dynamic active/hops slide masking."
+template: "default"
+first_slide: "hub"
+single_file: false
+use_wasm: true
+
+navigation:
+  mode: "slides"
+  generate_overview: true
+  generate_branch_hubs: true
+
+masking:
+  mode: "active"
+
+rendering:
+  default_width: 1024
+  default_height: 768
+  transition_duration: 650

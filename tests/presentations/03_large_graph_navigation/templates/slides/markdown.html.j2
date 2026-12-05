@@ -1,0 +1,11 @@
+<div class="ia-slide ia-slide-markdown ia-custom-override">
+  {% if slide.label %}
+  <header class="ia-slide-header">
+    <h1 class="ia-slide-title">{{ slide.label }}</h1>
+    <span class="ia-badge">Custom Local Template</span>
+  </header>
+  {% endif %}
+  <div class="ia-slide-body ia-markdown-body">
+    {{ html_content | safe }}
+  </div>
+</div>

@@ -1,0 +1,23 @@
+title: "01 - Markdown, Diagrams & Data Analytics"
+author: "impress-again Test Suite"
+description: "Integration test presentation exercising Markdown embedding: PlantUML, Mermaid, Graphviz, images/SVG/video, dynamic CSV tables, D3 bar/line/wordcloud/custom scripts, slide links, and hop masking."
+template: "default"
+first_slide: "intro"
+single_file: false
+use_wasm: true
+
+navigation:
+  mode: "both"
+  generate_overview: true
+  generate_branch_hubs: true
+
+masking:
+  mode: "hops"
+  hops: 2
+
+rendering:
+  default_width: 1080
+  default_height: 780
+  transition_duration: 750
+  plantuml_server: "https://www.plantuml.com/plantuml/svg"
+  mermaid_theme: "dark"

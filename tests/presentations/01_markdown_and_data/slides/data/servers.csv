@@ -1,0 +1,10 @@
+Hostname,Role,OS,CPU,MemoryGB,Status
+web-01,Frontend,Debian 12,8,32,Active
+web-02,Frontend,Debian 12,8,32,Active
+api-01,Backend,SUSE 15 SP6,16,64,Active
+api-02,Backend,SUSE 15 SP6,16,64,Degraded
+db-01,Database,Debian 12,32,128,Active
+db-02,Replica,Debian 12,32,128,Active
+storage-01,Storage,NetApp ONTAP,24,96,Planned
+ci-01,Runner,Ubuntu 24.04,8,16,Active
+monitor-01,Observability,Debian 12,4,16,Active

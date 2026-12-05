@@ -1,0 +1,16 @@
+<div class="ia-slide ia-slide-collada">
+  {% if slide.label %}
+  <header class="ia-slide-header">
+    <h1 class="ia-slide-title">{{ slide.label }}</h1>
+    <span class="ia-badge">3D Collada · Drag to orbit · Scroll to zoom</span>
+  </header>
+  {% endif %}
+  <div class="ia-slide-body ia-collada-stage">
+    <div class="ia-collada-viewer"
+         id="ia-collada-{{ slide.id }}"
+         data-filename="{{ collada_filename }}"
+         data-collada-b64="{{ collada_b64 }}">
+      <div class="ia-diagram-status">Loading 3D Collada scene ({{ collada_filename }})…</div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,25 @@
+digraph branches {
+  // Reference `hub` from 01_spine.dot by id to merge branches cleanly
+  hub [id="hub"];
+
+  track_b1 [id="track-b1", label="Track B — Modeling", file="track_b1.md", slideType="markdown"];
+  track_b2 [id="track-b2", label="Track B — Simulation", file="track_b2.md", slideType="markdown"];
+  track_b3 [id="track-b3", label="Track B — Reporting", file="track_b3.md", slideType="markdown"];
+
+  track_c1 [id="track-c1", label="Track C — Security", file="track_c1.md", slideType="markdown"];
+  track_c2 [id="track-c2", label="Track C — Compliance", file="track_c2.md", slideType="markdown"];
+
+  // Unpositioned appendix slides to exercise deterministic grid fallback
+  appendix_1 [id="appendix-1", label="Appendix A — Glossary", file="appendix_1.md", slideType="markdown"];
+  appendix_2 [id="appendix-2", label="Appendix B — References", file="appendix_2.md", slideType="markdown"];
+
+  hub -> track_b1 [label="Start Track B", dx=1400, dy=600, dz=0, drz=-10];
+  track_b1 -> track_b2 [label="Simulate", dx=1400, dy=0, dz=-150];
+  track_b2 -> track_b3 [label="Report", dx=1400, dy=0, dz=-150];
+
+  hub -> track_c1 [label="Start Track C", dx=-1400, dy=300, dz=-100];
+  track_c1 -> track_c2 [label="Audit", dx=-1400, dy=0, dz=-100];
+
+  track_a3 -> appendix_1 [label="Glossary"];
+  appendix_1 -> appendix_2 [label="References"];
+}

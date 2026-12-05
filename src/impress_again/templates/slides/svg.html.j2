@@ -1,0 +1,10 @@
+<div class="ia-slide ia-slide-svg">
+  {% if slide.label %}
+  <header class="ia-slide-header">
+    <h1 class="ia-slide-title">{{ slide.label }}</h1>
+  </header>
+  {% endif %}
+  <div class="ia-slide-body ia-svg-stage">
+    {{ svg_content | safe }}
+  </div>
+</div>

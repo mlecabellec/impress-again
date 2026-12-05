@@ -1,0 +1,12 @@
+@startuml
+title Single-File Build & Runtime Sequence
+participant "YAML + DOT" as Src
+participant "AssetBundler" as Bundler
+participant "Single HTML" as Out
+participant "Browser + WASM" as Web
+
+Src -> Bundler: Resolve media, JS & WASM
+Bundler -> Out: Base64 embed + inline scripts
+Out -> Web: Open offline via file://
+Web -> Web: Instantiate graph_mask.wasm
+@enduml

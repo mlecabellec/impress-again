@@ -1,0 +1,25 @@
+digraph core_spine {
+  start_node [
+    id="hub",
+    label="Central Architecture Hub",
+    file="hub.md",
+    slideType="markdown",
+    x=0, y=0, z=0, rx=0, ry=0, rz=0
+  ];
+
+  manual_nav [
+    id="directory",
+    label="Explicit Directory Slide",
+    slideType="navigation",
+    x=0, y=-1100, z=300
+  ];
+
+  track_a1 [id="track-a1", label="Track A — Discovery", file="track_a1.md", slideType="markdown"];
+  track_a2 [id="track-a2", label="Track A — Execution", file="track_a2.md", slideType="markdown"];
+  track_a3 [id="track-a3", label="Track A — Verification", file="track_a3.md", slideType="markdown"];
+
+  start_node -> manual_nav [label="Open Directory"];
+  start_node -> track_a1 [label="Start Track A", dx=1400, dy=-500, dz=0, drz=10];
+  track_a1 -> track_a2 [label="Execute", dx=1400, dy=0, dz=-200, dry=15];
+  track_a2 -> track_a3 [label="Verify", dx=1400, dy=0, dz=-200, dry=-15];
+}

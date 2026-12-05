@@ -1,0 +1,14 @@
+<div class="ia-slide ia-slide-diagram ia-slide-dot">
+  {% if slide.label %}
+  <header class="ia-slide-header">
+    <h1 class="ia-slide-title">{{ slide.label }}</h1>
+    <span class="ia-badge">Graphviz WASM</span>
+  </header>
+  {% endif %}
+  <div class="ia-slide-body ia-diagram-stage">
+    <div class="ia-diagram ia-graphviz" id="ia-dot-{{ slide.id }}" data-source-b64="{{ diagram_b64 }}">
+      <div class="ia-diagram-status">Rendering Graphviz DOT diagram…</div>
+      <noscript><pre>{{ diagram_source }}</pre></noscript>
+    </div>
+  </div>
+</div>

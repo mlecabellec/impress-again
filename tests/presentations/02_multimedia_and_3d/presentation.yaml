@@ -1,0 +1,20 @@
+title: "02 - Multimedia, 3D Collada & Direct Diagrams (Single-File)"
+author: "impress-again Test Suite"
+description: "Integration test exercising HTML, SVG, Collada 3D (Three.js), direct PlantUML/DOT/Mermaid slides, single-file embedding, neighbors masking, and floating navigation widgets."
+template: "default"
+first_slide: "cover"
+single_file: true
+use_wasm: true
+
+navigation:
+  mode: "widgets"
+
+masking:
+  mode: "neighbors"
+
+rendering:
+  default_width: 1024
+  default_height: 768
+  transition_duration: 700
+  plantuml_server: "https://www.plantuml.com/plantuml/svg"
+  mermaid_theme: "dark"

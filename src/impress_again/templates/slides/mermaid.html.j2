@@ -1,0 +1,13 @@
+<div class="ia-slide ia-slide-diagram ia-slide-mermaid">
+  {% if slide.label %}
+  <header class="ia-slide-header">
+    <h1 class="ia-slide-title">{{ slide.label }}</h1>
+    <span class="ia-badge">Mermaid</span>
+  </header>
+  {% endif %}
+  <div class="ia-slide-body ia-diagram-stage">
+    <div class="ia-diagram ia-mermaid" id="ia-mmd-{{ slide.id }}" data-source-b64="{{ diagram_b64 }}">
+      <pre class="mermaid">{{ diagram_source }}</pre>
+    </div>
+  </div>
+</div>

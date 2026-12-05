@@ -1,0 +1,45 @@
+digraph presentation {
+  intro [
+    id="intro",
+    label="Markdown & Rich Media Overview",
+    file="intro.md",
+    slideType="markdown",
+    x=0, y=0, z=0, rx=0, ry=0, rz=0,
+    width=1080, height=780, alpha=1.0
+  ];
+
+  diagrams [
+    id="diagrams",
+    label="Embedded Diagrams (PlantUML, Mermaid, Graphviz)",
+    file="diagrams.md",
+    slideType="markdown"
+  ];
+
+  data_table [
+    id="data-table",
+    label="Dynamic CSV Data Table",
+    file="data_table.md",
+    slideType="markdown"
+  ];
+
+  charts [
+    id="charts",
+    label="D3.js Bar & Line Charts",
+    file="charts.md",
+    slideType="markdown"
+  ];
+
+  word_cloud [
+    id="word-cloud",
+    label="D3.js Word Cloud & Custom Script",
+    file="word_cloud.md",
+    slideType="markdown"
+  ];
+
+  intro -> diagrams [label="Diagrams", dx=1450, dy=0, dz=0];
+  intro -> data_table [label="Dynamic Table", dx=1450, dy=1050, dz=-150];
+  diagrams -> charts [label="D3 Charts", dx=1450, dy=0, dz=0, drz=8];
+  data_table -> charts [label="Visualize Metrics"];
+  charts -> word_cloud [label="Word Cloud & Custom D3", dx=1450, dy=0, dz=-200, drz=-8];
+  word_cloud -> intro [label="Restart"];
+}

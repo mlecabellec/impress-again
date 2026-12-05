@@ -1,0 +1,6 @@
+stateDiagram-v2
+  [*] --> Masked
+  Masked --> Unmasked: Within N Hops
+  Unmasked --> Active: impress:stepenter
+  Active --> Unmasked: impress:stepleave
+  Unmasked --> Masked: Outside N Hops

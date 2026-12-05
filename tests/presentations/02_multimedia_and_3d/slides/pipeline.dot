@@ -1,0 +1,19 @@
+digraph BuildPipeline {
+  rankdir=TB;
+  bgcolor="transparent";
+  node [shape=box, style="rounded,filled", fillcolor="#1e293b", fontcolor="#f8fafc", color="#38bdf8"];
+  edge [color="#94a3b8", fontcolor="#cbd5e1"];
+
+  config [label="presentation.yaml"];
+  dots [label="dots/*.dot"];
+  slides [label="slides/*"];
+  solver [label="3D Coordinate Solver"];
+  renderer [label="Jinja2 Slide Renderer"];
+  bundle [label="Single-File HTML5"];
+
+  config -> solver;
+  dots -> solver;
+  solver -> renderer;
+  slides -> renderer;
+  renderer -> bundle;
+}

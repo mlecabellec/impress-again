@@ -1,0 +1,54 @@
+digraph multimedia_deck {
+  cover [
+    id="cover",
+    label="HTML Custom Slide",
+    file="cover.html",
+    slideType="html",
+    x=0, y=0, z=0, rx=0, ry=0, rz=0,
+    width=1024, height=768, alpha=1.0
+  ];
+
+  schematic [
+    id="schematic",
+    label="Vector SVG Architecture",
+    file="architecture.svg",
+    slideType="svg",
+    alpha=0.95
+  ];
+
+  model3d [
+    id="model3d",
+    label="Interactive 3D Collada Model",
+    file="cube_prism.dae",
+    slideType="collada",
+    width=1120, height=800
+  ];
+
+  puml_direct [
+    id="puml-direct",
+    label="Direct PlantUML Slide",
+    file="sequence.puml",
+    slideType="plantuml"
+  ];
+
+  dot_direct [
+    id="dot-direct",
+    label="Direct Graphviz DOT Slide",
+    file="pipeline.dot",
+    slideType="dot"
+  ];
+
+  mermaid_direct [
+    id="mermaid-direct",
+    label="Direct Mermaid Slide",
+    file="state.mmd",
+    slideType="mermaid"
+  ];
+
+  cover -> schematic [label="View SVG", dx=1400, dy=0, dz=0];
+  schematic -> model3d [label="Inspect 3D Collada", dx=1400, dy=0, dz=-300, dry=20];
+  model3d -> puml_direct [label="PlantUML Source", dx=1400, dy=800, dz=0, dry=-20];
+  puml_direct -> dot_direct [label="Graphviz Source", dx=-1400, dy=600, dz=0, drz=10];
+  dot_direct -> mermaid_direct [label="Mermaid Source", dx=-1400, dy=0, dz=200, drz=-10];
+  mermaid_direct -> cover [label="Back to Cover"];
+}

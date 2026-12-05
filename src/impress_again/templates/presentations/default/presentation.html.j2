@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ config.title }}</title>
+  {% if config.author %}
+  <meta name="author" content="{{ config.author }}" />
+  {% endif %}
+  {% if config.description %}
+  <meta name="description" content="{{ config.description }}" />
+  {% endif %}
+  <meta name="generator" content="impress-again" />
+
+  {% for css_href in vendor.external_css %}
+  <link rel="stylesheet" href="{{ css_href }}" />
+  {% endfor %}
+  {% for css_text in vendor.inline_css %}
+  <style>{{ css_text | safe }}</style>
+  {% endfor %}
+
+  {% if theme_css_href %}
+  <link rel="stylesheet" href="{{ theme_css_href }}" />
+  {% endif %}
+  {% if theme_css_inline %}
+  <style>{{ theme_css_inline | safe }}</style>
+  {% endif %}
+</head>
+<body class="impress-not-supported ia-theme-default"
+      data-navigation-mode="{{ config.navigation.mode }}"
+      data-masking-mode="{{ config.masking.mode }}">
+
+  <div class="fallback-message">
+    <p>Your browser does not support the features required by <strong>impress.js</strong>, so you are presented with a simplified version.</p>
+  </div>
+
+  <div id="impress"
+       data-transition-duration="{{ config.rendering.transition_duration }}"
+       data-width="{{ config.rendering.default_width }}"
+       data-height="{{ config.rendering.default_height }}"
+       data-max-scale="{{ config.rendering.max_scale }}"
+       data-min-scale="{{ config.rendering.min_scale }}"
+       data-perspective="{{ config.rendering.perspective }}"
+       data-masking-mode="{{ config.masking.mode }}"
+       data-masking-hops="{{ config.masking.hops }}"
+       data-use-wasm="{{ 'true' if config.use_wasm else 'false' }}"
+       {% if vendor.wasm_graph_mask_url %}data-wasm-mask-url="{{ vendor.wasm_graph_mask_url }}"{% endif %}>
+    {% for slide in slides %}
+    <section id="{{ slide.id }}"
+             class="step ia-step ia-type-{{ slide.slide_type }}{% if slide.generated %} ia-generated{% endif %}"
+             data-slide-type="{{ slide.slide_type }}"
+             data-x="{{ slide.x | round(2) }}"
+             data-y="{{ slide.y | round(2) }}"
+             data-z="{{ slide.z | round(2) }}"
+             data-rotate-x="{{ slide.rx | round(2) }}"
+             data-rotate-y="{{ slide.ry | round(2) }}"
+             data-rotate-z="{{ slide.rz | round(2) }}"
+             data-scale="{{ slide.scale | round(3) }}"
+             style="width: {{ slide.width }}px; height: {{ slide.height }}px; --ia-alpha: {{ slide.alpha }};">
+      {{ slide.rendered_html | safe }}
+    </section>
+    {% endfor %}
+  </div>
+
+  {% if config.navigation.mode in ['widgets', 'both'] %}
+  <aside id="ia-nav-hud" class="ia-nav-hud" aria-label="Slide Navigation">
+    <div class="ia-hud-header">
+      <div class="ia-hud-title-wrap">
+        <span class="ia-hud-deck">{{ config.title }}</span>
+        <strong id="ia-hud-current">Loading…</strong>
+      </div>
+      <div class="ia-hud-controls">
+        <button type="button" id="ia-hud-prev" title="Previous slide">◀</button>
+        <button type="button" id="ia-hud-next" title="Next slide">▶</button>
+        {% if config.navigation.mode == 'both' and config.navigation.generate_overview %}
+        <button type="button" id="ia-hud-overview" title="Graph Overview">Map</button>
+        {% endif %}
+        <button type="button" id="ia-hud-toggle-map" title="Toggle Mini-Map">Graph</button>
+      </div>
+    </div>
+    <div id="ia-hud-links" class="ia-hud-links"></div>
+    <div id="ia-hud-minimap" class="ia-hud-minimap" hidden></div>
+    <div id="ia-hud-status" class="ia-hud-status"></div>
+  </aside>
+  {% endif %}
+
+  <script id="ia-nav-graph" type="application/json">{{ nav_graph_json | safe }}</script>
+  {% if vendor.wasm_graph_mask_b64 %}
+  <script id="ia-wasm-graph-mask" type="application/octet-stream+base64">{{ vendor.wasm_graph_mask_b64 }}</script>
+  {% endif %}
+
+  {% for js_src in vendor.external_js %}
+  <script src="{{ js_src }}"></script>
+  {% endfor %}
+  {% for js_text in vendor.inline_js %}
+  <script>{{ js_text | safe }}</script>
+  {% endfor %}
+
+  {% if runtime_js_src %}
+  <script src="{{ runtime_js_src }}"></script>
+  {% endif %}
+  {% if runtime_js_inline %}
+  <script>{{ runtime_js_inline | safe }}</script>
+  {% endif %}
+</body>
+</html>
