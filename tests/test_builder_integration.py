@@ -30,6 +30,8 @@ def test_presentation_01_markdown_and_data_multifile_and_singlefile(tmp_path: Pa
     soup = BeautifulSoup(res.output_html.read_text(encoding="utf-8"), "html.parser")
     impress_root = soup.select_one("#impress")
     assert impress_root is not None
+    assert int(impress_root["data-width"]) > 1080
+    assert int(impress_root["data-height"]) > 780
     assert impress_root["data-masking-mode"] == "hops"
     assert impress_root["data-masking-hops"] == "2"
 

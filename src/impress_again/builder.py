@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import html as html_mod
 import json
+import re
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,7 +17,12 @@ from impress_again.dot_parser import (
     validate_graph,
 )
 from impress_again.markdown_renderer import extract_internal_slide_links
-from impress_again.models import PresentationConfig, PresentationGraph
+from impress_again.models import (
+    SUPPORTED_SLIDE_TYPES,
+    PresentationConfig,
+    PresentationGraph,
+    SlideNode,
+)
 from impress_again.navigation import populate_navigation, serialize_navigation_graph
 from impress_again.slide_renderer import (
     create_jinja_env,
@@ -42,8 +49,136 @@ def _find_first_asset(search_dirs: list[Path], filename: str) -> Path | None:
     return None
 
 
-def validate_presentation(presentation_dir: Path) -> tuple[list[str], list[str]]:
-    """Validate a presentation directory. Returns `(errors, warnings)`."""
+def _render_slide_stub(node: SlideNode) -> str:
+    """Return a valid starter stub file body for a missing slide of `node.slide_type`."""
+    title = node.display_title()
+    esc_html = html_mod.escape(title)
+    esc_id = html_mod.escape(node.id)
+    safe_dot_name = re.sub(r"[^A-Za-z0-9_]", "_", node.id) or "slide"
+    if safe_dot_name[0].isdigit():
+        safe_dot_name = f"s_{safe_dot_name}"
+    esc_quote = title.replace("\\", "\\\\").replace('"', '\\"')
+
+    if node.slide_type == "markdown":
+        return f"# {title}\n\nTODO: Add content for `{node.id}`.\n"
+
+    if node.slide_type == "svg":
+        return (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">\n'
+            '  <rect width="800" height="500" rx="16" fill="#f5f7fa" stroke="#002654" stroke-width="2" />\n'
+            f'  <text x="400" y="260" text-anchor="middle" font-family="sans-serif" font-size="32" fill="#002654">{esc_html}</text>\n'
+            "</svg>\n"
+        )
+
+    if node.slide_type == "html":
+        return (
+            '<div class="ia-custom-html">\n'
+            f"  <h2>{esc_html}</h2>\n"
+            f"  <p>TODO: Add HTML content for <code>{esc_id}</code>.</p>\n"
+            "</div>\n"
+        )
+
+    if node.slide_type == "plantuml":
+        return f'@startuml\ntitle {title}\n"Start" -> "{esc_quote}": TODO\n@enduml\n'
+
+    if node.slide_type == "dot":
+        return (
+            f"digraph {safe_dot_name} {{\n"
+            "  rankdir=LR;\n"
+            f'  start [label="{esc_quote}"];\n'
+            '  next [label="TODO"];\n'
+            "  start -> next;\n"
+            "}\n"
+        )
+
+    if node.slide_type == "mermaid":
+        return f'flowchart LR\n  A["{esc_quote}"] --> B["TODO"]\n'
+
+    if node.slide_type == "collada":
+        return (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">\n'
+            "  <asset>\n"
+            "    <unit name=\"meter\" meter=\"1\"/>\n"
+            "    <up_axis>Y_UP</up_axis>\n"
+            "  </asset>\n"
+            "  <library_geometries>\n"
+            '    <geometry id="tri-mesh" name="Triangle">\n'
+            "      <mesh>\n"
+            '        <source id="tri-positions">\n'
+            '          <float_array id="tri-positions-array" count="9">0 1 0 -1 -1 0 1 -1 0</float_array>\n'
+            "          <technique_common>\n"
+            '            <accessor source="#tri-positions-array" count="3" stride="3">\n'
+            '              <param name="X" type="float"/>\n'
+            '              <param name="Y" type="float"/>\n'
+            '              <param name="Z" type="float"/>\n'
+            "            </accessor>\n"
+            "          </technique_common>\n"
+            "        </source>\n"
+            '        <vertices id="tri-vertices">\n'
+            '          <input semantic="POSITION" source="#tri-positions"/>\n'
+            "        </vertices>\n"
+            '        <triangles count="1">\n'
+            '          <input semantic="VERTEX" source="#tri-vertices" offset="0"/>\n'
+            "          <p>0 1 2</p>\n"
+            "        </triangles>\n"
+            "      </mesh>\n"
+            "    </geometry>\n"
+            "  </library_geometries>\n"
+            "  <library_visual_scenes>\n"
+            '    <visual_scene id="Scene" name="Scene">\n'
+            '      <node id="Triangle" name="Triangle">\n'
+            '        <instance_geometry url="#tri-mesh"/>\n'
+            "      </node>\n"
+            "    </visual_scene>\n"
+            "  </library_visual_scenes>\n"
+            "  <scene>\n"
+            '    <instance_visual_scene url="#Scene"/>\n'
+            "  </scene>\n"
+            "</COLLADA>\n"
+        )
+
+    return f"# {title}\n"
+
+
+def create_missing_slide_files(
+    graph: PresentationGraph, presentation_dir: Path
+) -> list[Path]:
+    """Create starter stub files under `slides/` for any missing slide files declared in DOT."""
+    slides_dir = (presentation_dir / "slides").resolve()
+    created: list[Path] = []
+
+    for node in graph.nodes.values():
+        if node.slide_type == "navigation" or node.generated:
+            continue
+        if node.slide_type not in SUPPORTED_SLIDE_TYPES or not node.file:
+            continue
+        target_path = (slides_dir / node.file).resolve()
+        try:
+            target_path.relative_to(slides_dir)
+        except ValueError:
+            # Skip paths escaping slides/ (validation will handle or report errors)
+            continue
+        if target_path.is_file():
+            continue
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        target_path.write_text(_render_slide_stub(node), encoding="utf-8")
+        created.append(target_path)
+
+    return created
+
+
+def validate_presentation(
+    presentation_dir: Path,
+    *,
+    create_missing: bool = False,
+    created_files: list[Path] | None = None,
+) -> tuple[list[str], list[str]]:
+    """Validate a presentation directory. Returns `(errors, warnings)`.
+
+    When `create_missing` is True, missing slide files declared in `dots/*.dot`
+    are scaffolded with type-appropriate starter stubs prior to validation.
+    """
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -62,6 +197,11 @@ def validate_presentation(presentation_dir: Path) -> tuple[list[str], list[str]]
     except Exception as exc:
         errors.append(str(exc))
         return errors, warnings
+
+    if create_missing:
+        newly_created = create_missing_slide_files(graph, presentation_dir)
+        if created_files is not None:
+            created_files.extend(newly_created)
 
     errors.extend(validate_graph(graph, config, presentation_dir))
 

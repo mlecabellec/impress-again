@@ -247,9 +247,9 @@ def parse_dots_directory(presentation_dir: Path) -> PresentationGraph:
                     dx=_parse_float(attrs, "dx"),
                     dy=_parse_float(attrs, "dy"),
                     dz=_parse_float(attrs, "dz"),
-                    drx=_parse_float(attrs, "drx"),
-                    dry=_parse_float(attrs, "dry"),
-                    drz=_parse_float(attrs, "drz"),
+                    drx=_parse_float(attrs, "drx", "drotate_x"),
+                    dry=_parse_float(attrs, "dry", "drotate_y"),
+                    drz=_parse_float(attrs, "drz", "drotate_z"),
                 )
                 merged.edges.append(edge)
 
@@ -320,6 +320,14 @@ def resolve_coordinates(graph: PresentationGraph, config: PresentationConfig) ->
     while queue:
         src_id = queue.popleft()
         src = graph.nodes[src_id]
+
+        # Ensure any anchored source node has a resolved base rotation before propagating
+        if src_id not in rot_resolved:
+            src.rx = src.rx if src.rx is not None else 0.0
+            src.ry = src.ry if src.ry is not None else 0.0
+            src.rz = src.rz if src.rz is not None else 0.0
+            rot_resolved.add(src_id)
+
         for edge in graph.outgoing(src_id):
             dst_id = edge.target
             if dst_id not in graph.nodes:
@@ -333,14 +341,20 @@ def resolve_coordinates(graph: PresentationGraph, config: PresentationConfig) ->
                 dst.z = (src.z or 0.0) + (edge.dz or 0.0)
                 pos_resolved.add(dst_id)
 
-            # Apply relative rotation if target has no explicit rotation and isn't resolved yet
-            if dst_id not in rot_resolved and src_id in rot_resolved and edge.has_relative_rot:
-                dst.rx = (src.rx or 0.0) + (edge.drx or 0.0)
-                dst.ry = (src.ry or 0.0) + (edge.dry or 0.0)
-                dst.rz = (src.rz or 0.0) + (edge.drz or 0.0)
-                rot_resolved.add(dst_id)
+            # Apply relative rotation (or inherit parent rotation along a positioned edge)
+            if dst_id not in rot_resolved and src_id in rot_resolved:
+                if edge.has_relative_rot:
+                    dst.rx = (src.rx or 0.0) + (edge.drx or 0.0)
+                    dst.ry = (src.ry or 0.0) + (edge.dry or 0.0)
+                    dst.rz = (src.rz or 0.0) + (edge.drz or 0.0)
+                    rot_resolved.add(dst_id)
+                elif edge.has_relative_pos:
+                    dst.rx = src.rx or 0.0
+                    dst.ry = src.ry or 0.0
+                    dst.rz = src.rz or 0.0
+                    rot_resolved.add(dst_id)
 
-            if dst_id not in visited_bfs and dst_id in pos_resolved:
+            if dst_id not in visited_bfs and (dst_id in pos_resolved or dst_id in rot_resolved):
                 visited_bfs.add(dst_id)
                 queue.append(dst_id)
 

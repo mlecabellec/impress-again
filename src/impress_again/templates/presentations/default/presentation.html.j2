@@ -34,10 +34,11 @@
     <p>Your browser does not support the features required by <strong>impress.js</strong>, so you are presented with a simplified version.</p>
   </div>
 
+  {% set viewport_margin = 48 %}
   <div id="impress"
        data-transition-duration="{{ config.rendering.transition_duration }}"
-       data-width="{{ config.rendering.default_width }}"
-       data-height="{{ config.rendering.default_height }}"
+       data-width="{{ config.rendering.default_width + (viewport_margin * 2) }}"
+       data-height="{{ config.rendering.default_height + (viewport_margin * 2) }}"
        data-max-scale="{{ config.rendering.max_scale }}"
        data-min-scale="{{ config.rendering.min_scale }}"
        data-perspective="{{ config.rendering.perspective }}"

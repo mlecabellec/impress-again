@@ -43,6 +43,10 @@ html, body {
   display: block;
 }
 
+.impress-not-supported .step.ia-step {
+  margin: 24px auto;
+}
+
 /* Step base styling & dynamic masking */
 .step.ia-step {
   position: relative;

@@ -150,6 +150,9 @@ QUICKSTART EXAMPLES
   # Validate YAML, DOT graphs, referenced files, and internal slide links
   impress-again validate my-deck
 
+  # Validate and auto-create starter stubs for any missing slide files declared in dots/*.dot
+  impress-again validate my-deck --create-missing
+
   # Build multi-file presentation
   impress-again build my-deck -o build/my-deck
 
@@ -299,16 +302,33 @@ flowchart LR
 
 @main.command(
     context_settings=CONTEXT_SETTINGS,
-    epilog="Example:\n  impress-again validate tests/presentations/01_markdown_and_data",
+    epilog=(
+        "\b\nExamples:\n"
+        "  impress-again validate tests/presentations/01_markdown_and_data\n"
+        "  impress-again validate ./my-deck --create-missing"
+    ),
 )
 @click.argument("presentation_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
-def validate(presentation_dir: Path) -> None:
+@click.option(
+    "--create-missing",
+    is_flag=True,
+    default=False,
+    help="Create starter stub files for any missing slide files declared in dots/*.dot before validating.",
+)
+def validate(presentation_dir: Path, create_missing: bool) -> None:
     """Validate presentation.yaml, DOT graphs, slide assets, and internal links.
 
     Exits with status 0 if valid (printing any warnings to stderr) or status 1 if
     blocking configuration, DOT, template, or missing-file errors are found.
     """
-    errors, warnings = validate_presentation(presentation_dir)
+    created_files: list[Path] = []
+    errors, warnings = validate_presentation(
+        presentation_dir,
+        create_missing=create_missing,
+        created_files=created_files,
+    )
+    for path in created_files:
+        click.echo(f"CREATED: {path}")
     for warn in warnings:
         click.echo(f"WARNING: {warn}", err=True)
     for err in errors:
