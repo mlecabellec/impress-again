@@ -26,9 +26,10 @@ plugins:
 
 nav:
   - Home: index.md
+  - User Manual: user-manual.md
+  - Quick Guide: user-guide.md
   - Specifications:
       - Requirements: requirements.md
       - Use Cases: use-cases.md
       - Feature Requests: feature-requests.md
   - Architecture: architecture.md
-  - User Guide: user-guide.md

@@ -1,13 +1,51 @@
+# Python bytecode & packaging caches
 __pycache__/
 *.py[cod]
+*$py.class
+*.so
 *.egg-info/
+*.egg
+.eggs/
+pip-wheel-metadata/
+
+# Virtual environments
 .venv/
+venv/
+ENV/
+.venv-docs/
+
+# Testing, coverage & linters
 .pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+
+# PyInstaller & build artifacts
 build/
 dist/
+*.spec
+rendered-presentation/
+
+# mkdocs-kit generated documentation & export artifacts
 site/
 mkdocs-kit.log
 documentation.pdf
+documentation.docx
 /man/
-*.spec
+*.confluence.zip
+
+# Temporary, log & OS/editor files
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
