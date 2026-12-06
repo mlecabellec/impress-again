@@ -33,3 +33,14 @@ uv run python scripts/build_binary.py
 # Build mkdocs-kit documentation
 ./tools/mkdocs-kit build
 ```
+
+## Automated Build Helpers
+
+Self-documented Linux helper scripts in [`helpers/`](helpers/README.md) automate prerequisite detection, virtual environment setup (`uv` or standard `python3 -m venv` + `pip`), dependency installation, testing, PyInstaller binary packaging, and documentation builds:
+
+```bash
+./helpers/check-prereqs.sh      # Detect system prerequisites & distro-specific fixes
+./helpers/setup-venv.sh         # Prepare or verify .venv
+./helpers/setup-deps.sh         # Install & verify Python dependencies
+./helpers/build.sh              # Full build: tests + standalone binary + smoke tests + docs
+```

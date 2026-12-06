@@ -22,8 +22,8 @@ The standalone binary embeds all Jinja2 presentation/slide templates and third-p
 - **init** *directory* [**--title** *TEXT*]
   Scaffold a starter presentation project with `presentation.yaml`, `dots/main.dot`, and sample Markdown slides.
 
-- **validate** *presentation_dir*
-  Validate `presentation.yaml`, parse and merge all `dots/*.dot` files, verify referenced slide source files, and report broken internal `#slide-id` links.
+- **validate** *presentation_dir* [**--create-missing**]
+  Validate `presentation.yaml`, parse and merge all `dots/*.dot` files, verify referenced slide source files, and report broken internal `#slide-id` links. With `--create-missing`, automatically creates starter stub files for any missing slide files declared in `dots/*.dot` before validating.
 
 - **build** *presentation_dir* [**-o** | **--output** *DIR*] [**--single-file** | **--multi-file**] [**--wasm** | **--no-wasm**]
   Render the presentation into either a multi-file directory or a single self-contained HTML5 file (`index.html`) usable offline over `file://`.
@@ -48,7 +48,7 @@ Configured in `presentation.yaml` under `masking.mode`:
 ## EXAMPLES
 ```
 impress-again init my-deck --title "Architecture Review"
-impress-again validate my-deck
+impress-again validate my-deck --create-missing
 impress-again build my-deck -o build/my-deck --single-file
 impress-again serve build/my-deck --port 8080
 impress-again help markdown

@@ -12,6 +12,7 @@ It transforms declarative presentation projects—composed of a `presentation.ya
 - **Dynamic Slide Masking**: Modified `impress.js` v2.0.0 with configurable graph-distance masking (`all`, `active`, `neighbors`, `hops`) backed by a WebAssembly BFS engine (`graph_mask.wasm`) and lazy media lifecycle management.
 - **Single-File Output**: Bundle HTML, CSS, JS, WASM modules, images, videos, SVGs, CSVs, and Collada `.dae` models into a single portable `.html` file that runs offline even over `file://`.
 - **Extensible Jinja2 Templates**: Override presentation themes and per-slide-type templates cleanly.
+- **Automated Linux Build Helpers**: Self-documented scripts in `helpers/` automate prerequisite detection, virtual environment setup (`uv` or `python3 -m venv`), dependency installation, testing, binary packaging, and documentation builds.
 
 ## Quick Start
 
@@ -20,6 +21,7 @@ It transforms declarative presentation projects—composed of a `presentation.ya
 impress-again init my-deck
 
 # Validate configuration, DOT graphs, and slide assets
+# (add --create-missing to auto-generate starter stubs for missing slide files)
 impress-again validate my-deck
 
 # Build the presentation
@@ -27,4 +29,11 @@ impress-again build my-deck -o build/my-deck
 
 # Preview locally in a browser
 impress-again serve build/my-deck --port 8080
+```
+
+### Building from Source
+
+```bash
+# Detect prerequisites, prepare .venv, install dependencies, run tests, build binary & docs
+./helpers/build.sh
 ```

@@ -30,10 +30,10 @@ Loads and validates `presentation.yaml` into typed dataclasses (`PresentationCon
 ### 2. Multi-DOT Graph Engine (`dot_parser.py`)
 - Parses all `.dot` files in `dots/` in deterministic sorted filename order using `pydot`.
 - Merges nodes by explicit `id` attribute (defaulting to the DOT node identifier). Later definitions supplement attributes without discarding earlier metadata.
-- Merges directed edges carrying `label`, `dx`, `dy`, `dz`, `drx`, `dry`, `drz`.
-- Resolves 3D coordinates via BFS starting from `first_slide`:
+- Merges directed edges carrying `label`, `dx`, `dy`, `dz`, and `drx`/`dry`/`drz` (or `drotate_x`/`drotate_y`/`drotate_z`).
+- Resolves 3D coordinates and rotations via BFS starting from `first_slide`:
   - Explicit absolute coordinates (`x`, `y`, `z`, `rx`, `ry`, `rz`) always take precedence.
-  - Missing coordinates on a target node inherit `source + delta` from the first visited incoming edge.
+  - Missing coordinates on a target node inherit `source + delta` from the first visited incoming edge; anchored source nodes default unset rotations to `0`, and relative-positioned edges propagate/inherit parent rotations cleanly.
   - Any disconnected or still-unpositioned nodes receive deterministic grid fallback coordinates spaced cleanly from the existing bounding box.
 
 ### 3. Dynamic Slide Masking (`vendor/impress.js` + `vendor/wasm/graph_mask.wasm`)
@@ -55,5 +55,7 @@ All third-party libraries are vendored as classic browser IIFE/UMD bundles so pr
 - **Dynamic CSV Tables**: Zero-dependency interactive widget providing real-time text filtering, multi-column sorting, and configurable pagination.
 - **Collada 3D**: `three-collada.min.js` (Three.js + `ColladaLoader` + `OrbitControls`), parsing `.dae` XML directly in memory (`ColladaLoader.parse`) so single-file `file://` presentations never hit CORS restrictions.
 
-### 5. Autonomous Packaging (`scripts/build_binary.py`)
-Uses PyInstaller (`--onefile`) including `src/impress_again/templates/` and `src/impress_again/vendor/` via `--add-data`, resolving runtime paths through `sys._MEIPASS` when frozen.
+### 5. Autonomous Packaging & Build Helpers (`scripts/build_binary.py`, `helpers/`)
+- Uses PyInstaller (`--onefile`) including `src/impress_again/templates/` and `src/impress_again/vendor/` via `--add-data`, resolving runtime paths through `sys._MEIPASS` when frozen.
+- The default presentation template pads `#impress` `data-width` and `data-height` with a `48px` viewport margin on each side for clean slide framing.
+- Linux build and environment automation scripts in `helpers/` (`check-prereqs.sh`, `setup-venv.sh`, `setup-deps.sh`, `build.sh`) orchestrate prerequisite detection, virtual environment setup (`uv` or `venv`/`pip`), test execution, binary packaging + smoke tests, and `mkdocs-kit` documentation builds.

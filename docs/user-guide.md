@@ -94,7 +94,7 @@ digraph G { A -> B -> C; }
 ```
 ````
 
-### Dynamic CSV Table (Paging, Filtering, Sorting)
+### Dynamic CSV Tables
 
 ````markdown
 ```csv-table
@@ -133,7 +133,10 @@ Worker,45,WARN
 
 ```bash
 impress-again init <dir>                     # Scaffold a starter presentation
-impress-again validate <dir>                 # Validate YAML, DOT graphs, files, and links
+impress-again validate <dir> [--create-missing] # Validate YAML, DOT graphs, files, and links (optional stub creation)
 impress-again build <dir> -o <out> [--single-file] [--wasm / --no-wasm]
 impress-again serve <out> [--port 8080]      # Preview built presentation locally
+impress-again help [topic]                   # Built-in offline reference manual
 ```
+
+For automated Linux environment setup, testing, standalone binary packaging, and documentation builds, see [Build Helpers](build-helpers.md).

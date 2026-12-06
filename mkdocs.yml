@@ -28,6 +28,7 @@ nav:
   - Home: index.md
   - User Manual: user-manual.md
   - Quick Guide: user-guide.md
+  - Build Helpers: build-helpers.md
   - Specifications:
       - Requirements: requirements.md
       - Use Cases: use-cases.md

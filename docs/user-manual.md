@@ -17,6 +17,19 @@ chmod +x ./dist/impress-again
 ./dist/impress-again help          # Built-in detailed reference manual
 ```
 
+### Automated Build & Environment Helpers (Linux)
+
+For a turnkey setup on any common Linux distribution (works with both `uv` and standard `python3 -m venv` + `pip`), use the scripts in `helpers/`:
+
+```bash
+./helpers/check-prereqs.sh      # Detect system prerequisites & distro-specific install hints
+./helpers/setup-venv.sh         # Prepare or verify .venv
+./helpers/setup-deps.sh         # Install & verify Python dependencies
+./helpers/build.sh              # Run full build: tests + dist/impress-again + smoke tests + docs
+```
+
+See the [Build Helpers](build-helpers.md) guide for all targets and options.
+
 ### Running from Source (`uv`)
 
 ```bash
@@ -34,7 +47,7 @@ uv run python scripts/build_binary.py   # Produces dist/impress-again
 | Command | Purpose |
 | :--- | :--- |
 | `impress-again init <dir>` | Scaffold a starter presentation (`presentation.yaml`, `dots/`, `slides/`). |
-| `impress-again validate <dir>` | Validate YAML config, DOT graphs, referenced files, and internal `#slide-id` links. |
+| `impress-again validate <dir> [--create-missing]` | Validate YAML config, DOT graphs, referenced files, and internal `#slide-id` links (optionally creating starter stubs for missing slide files). |
 | `impress-again build <dir>` | Generate the `impress.js` HTML5 presentation (multi-file or single-file). |
 | `impress-again serve <out>` | Serve a built presentation locally over HTTP with proper WASM/SVG/DAE MIME types. |
 | `impress-again help [topic]` | Display detailed offline help (`all`, `yaml`, `dot`, `markdown`, `slides`, `masking`, `templates`, `examples`). |
@@ -47,6 +60,9 @@ impress-again init my-talk --title "Infrastructure Roadmap 2026-2029"
 
 # 2. Validate before building (exits non-zero on errors)
 impress-again validate my-talk
+
+# 2b. Validate and auto-create starter stub files for any missing slides declared in dots/*.dot
+impress-again validate my-talk --create-missing
 
 # 3. Build multi-file output
 impress-again build my-talk -o build/my-talk
@@ -161,14 +177,15 @@ All `.dot` files in `dots/` are parsed in sorted filename order and merged into 
 | :--- | :--- | :--- |
 | `label` | string | Link text displayed in navigation slides and the floating navigation HUD. |
 | `dx`, `dy`, `dz` | float | Relative translation from source slide to target slide (used when target has no explicit `x/y/z`). |
-| `drx`, `dry`, `drz` | float | Relative rotation delta in degrees (used when target has no explicit `rx/ry/rz`). |
+| `drx`, `dry`, `drz` *(aliases: `drotate_x`, `drotate_y`, `drotate_z`)* | float | Relative rotation delta in degrees (used when target has no explicit `rx/ry/rz`). |
 
-### Coordinate Resolution Rules
+### Coordinate & Rotation Resolution Rules
 
-1. Explicit absolute coordinates on a node always take precedence over incoming relative offsets.
-2. If `first_slide` has no explicit coordinates, it is anchored at `(0, 0, 0)` with rotations `(0, 0, 0)`.
-3. Breadth-first search (BFS) from `first_slide` (and any other anchored nodes) propagates `dx/dy/dz` and `drx/dry/drz`; the first visited edge wins if a node has multiple incoming edges.
+1. Explicit absolute coordinates (`x/y/z`) and rotations (`rx/ry/rz`) on a node always take precedence over incoming relative offsets.
+2. If `first_slide` has no explicit coordinates, it is anchored at `(0, 0, 0)` with rotations `(0, 0, 0)`. Any anchored source node initializes unresolved rotation axes to `0` before propagating.
+3. Breadth-first search (BFS) from `first_slide` (and any other anchored nodes) propagates `dx/dy/dz` and `drx/dry/drz` (`drotate_x/y/z`). Along a relative-positioned edge without explicit rotation deltas, the target inherits the source node's rotation. The first visited edge wins if a node has multiple incoming edges.
 4. Any remaining unpositioned nodes are placed on a deterministic, non-overlapping grid below the positioned bounding box.
+5. The default `#impress` viewport adds a `48px` margin on each side (`data-width` / `data-height` padded by `96px`) so slide borders and shadows remain cleanly framed.
 
 ---
 
