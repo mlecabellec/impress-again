@@ -659,6 +659,426 @@
     });
   }
 
+  // ---------- Offline KaTeX Math renderer ----------
+  function renderMathInScope(scope) {
+    if (!window.katex || typeof window.katex.render !== "function") return;
+    scope.querySelectorAll(".ia-math[data-math-b64]:not([data-ia-rendered])").forEach(function (el) {
+      el.dataset.iaRendered = "1";
+      var expr = decodeB64Utf8(el.dataset.mathB64);
+      var displayMode = el.classList.contains("ia-math-display");
+      try {
+        window.katex.render(expr, el, { displayMode: displayMode, throwOnError: false });
+      } catch (_err) {
+        el.textContent = expr;
+      }
+    });
+  }
+
+  // ---------- Autonomous Embedded HTML5 Video Player ----------
+  function formatVideoTime(sec) {
+    if (!isFinite(sec) || sec < 0) return "0:00";
+    var total = Math.floor(sec);
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return m + ":" + (s < 10 ? "0" + s : String(s));
+  }
+
+  function initVideoPlayersInScope(scope) {
+    scope.querySelectorAll(".ia-video-player[data-ia-custom-player='true']:not([data-ia-vp-init])").forEach(function (shell) {
+      shell.dataset.iaVpInit = "1";
+      var video = shell.querySelector("video");
+      if (!video) return;
+
+      var bar = document.createElement("div");
+      bar.className = "ia-vp-controls";
+
+      var playBtn = document.createElement("button");
+      playBtn.type = "button";
+      playBtn.className = "ia-vp-btn ia-vp-play";
+      playBtn.textContent = "▶";
+      playBtn.title = "Play / Pause";
+
+      var seek = document.createElement("input");
+      seek.type = "range";
+      seek.className = "ia-vp-seek";
+      seek.min = "0";
+      seek.max = "1000";
+      seek.value = "0";
+      seek.setAttribute("aria-label", "Seek video");
+
+      var timeEl = document.createElement("span");
+      timeEl.className = "ia-vp-time";
+      timeEl.textContent = "0:00 / 0:00";
+
+      var muteBtn = document.createElement("button");
+      muteBtn.type = "button";
+      muteBtn.className = "ia-vp-btn ia-vp-mute";
+      muteBtn.textContent = video.muted ? "🔇" : "🔊";
+      muteBtn.title = "Mute / Unmute";
+
+      var speeds = [0.5, 1, 1.25, 1.5, 2];
+      var speedIdx = 1;
+      var initRate = parseFloat(video.dataset.iaRate || "1");
+      if (isFinite(initRate) && initRate > 0) {
+        video.playbackRate = initRate;
+        var foundIdx = speeds.indexOf(initRate);
+        if (foundIdx >= 0) speedIdx = foundIdx;
+      }
+      var speedBtn = document.createElement("button");
+      speedBtn.type = "button";
+      speedBtn.className = "ia-vp-btn ia-vp-speed";
+      speedBtn.textContent = (video.playbackRate || 1) + "x";
+      speedBtn.title = "Playback speed";
+
+      var fsBtn = document.createElement("button");
+      fsBtn.type = "button";
+      fsBtn.className = "ia-vp-btn ia-vp-fs";
+      fsBtn.textContent = "⛶";
+      fsBtn.title = "Fullscreen";
+
+      bar.appendChild(playBtn);
+      bar.appendChild(seek);
+      bar.appendChild(timeEl);
+      bar.appendChild(muteBtn);
+      bar.appendChild(speedBtn);
+      bar.appendChild(fsBtn);
+      shell.appendChild(bar);
+
+      function stopKey(ev) { ev.stopPropagation(); }
+      bar.addEventListener("keydown", stopKey);
+      bar.addEventListener("click", function (ev) { ev.stopPropagation(); });
+
+      function syncUi() {
+        playBtn.textContent = video.paused ? "▶" : "⏸";
+        muteBtn.textContent = video.muted || video.volume === 0 ? "🔇" : "🔊";
+        var dur = isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+        var cur = isFinite(video.currentTime) ? video.currentTime : 0;
+        timeEl.textContent = formatVideoTime(cur) + " / " + formatVideoTime(dur);
+        if (dur > 0) {
+          seek.value = String(Math.round((cur / dur) * 1000));
+        }
+      }
+
+      function togglePlay() {
+        if (video.paused) {
+          var p = video.play();
+          if (p && typeof p.catch === "function") p.catch(function () {});
+        } else {
+          video.pause();
+        }
+      }
+
+      playBtn.addEventListener("click", togglePlay);
+      video.addEventListener("click", togglePlay);
+      muteBtn.addEventListener("click", function () {
+        video.muted = !video.muted;
+        syncUi();
+      });
+      speedBtn.addEventListener("click", function () {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        video.playbackRate = speeds[speedIdx];
+        speedBtn.textContent = speeds[speedIdx] + "x";
+      });
+      fsBtn.addEventListener("click", function () {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(function () {});
+        } else if (shell.requestFullscreen) {
+          shell.requestFullscreen().catch(function () {});
+        }
+      });
+      seek.addEventListener("input", function () {
+        if (isFinite(video.duration) && video.duration > 0) {
+          video.currentTime = (Number(seek.value) / 1000) * video.duration;
+        }
+      });
+
+      var startSec = parseFloat(video.dataset.iaStart || "");
+      var endSec = parseFloat(video.dataset.iaEnd || "");
+      video.addEventListener("loadedmetadata", function () {
+        if (isFinite(startSec) && startSec > 0 && video.currentTime < startSec) {
+          try { video.currentTime = startSec; } catch (_err) {}
+        }
+        syncUi();
+      });
+      video.addEventListener("timeupdate", function () {
+        if (isFinite(endSec) && endSec > 0 && video.currentTime >= endSec) {
+          if (video.loop) {
+            video.currentTime = isFinite(startSec) ? startSec : 0;
+          } else {
+            video.pause();
+          }
+        }
+        syncUi();
+      });
+      video.addEventListener("play", syncUi);
+      video.addEventListener("pause", syncUi);
+      video.addEventListener("volumechange", syncUi);
+      syncUi();
+    });
+  }
+
+  function activateVideosInStep(stepEl) {
+    initVideoPlayersInScope(stepEl);
+    stepEl.querySelectorAll("video[data-ia-lazy-video]").forEach(function (vid) {
+      var rate = parseFloat(vid.dataset.iaRate || "");
+      if (isFinite(rate) && rate > 0) {
+        vid.playbackRate = rate;
+      }
+      if (vid.dataset.iaAutoplay === "true") {
+        var startSec = parseFloat(vid.dataset.iaStart || "");
+        if (isFinite(startSec) && startSec >= 0) {
+          try { vid.currentTime = startSec; } catch (_err) {}
+        }
+        var p = vid.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(function () {
+            // Browser autoplay policy fallback: retry muted
+            vid.muted = true;
+            var p2 = vid.play();
+            if (p2 && typeof p2.catch === "function") p2.catch(function () {});
+          });
+        }
+      }
+    });
+  }
+
+  // ---------- Incremental Fragments ----------
+  function getOrderedFragments(stepEl) {
+    if (!stepEl) return [];
+    var list = Array.prototype.slice.call(stepEl.querySelectorAll(".fragment"));
+    return list
+      .map(function (el, domIdx) {
+        var idxAttr = el.getAttribute("data-fragment-index");
+        var order = idxAttr !== null && !isNaN(Number(idxAttr)) ? Number(idxAttr) : domIdx;
+        return { el: el, order: order, domIdx: domIdx };
+      })
+      .sort(function (a, b) {
+        return a.order !== b.order ? a.order - b.order : a.domIdx - b.domIdx;
+      })
+      .map(function (item) { return item.el; });
+  }
+
+  function advanceFragmentOrNext() {
+    var active = document.querySelector("#impress .step.active");
+    var frags = getOrderedFragments(active);
+    for (var i = 0; i < frags.length; i++) {
+      if (!frags[i].classList.contains("ia-visible")) {
+        frags[i].classList.add("ia-visible");
+        return true;
+      }
+    }
+    if (impressApi) impressApi.next();
+    return false;
+  }
+
+  function retreatFragmentOrPrev() {
+    var active = document.querySelector("#impress .step.active");
+    var frags = getOrderedFragments(active);
+    for (var i = frags.length - 1; i >= 0; i--) {
+      if (frags[i].classList.contains("ia-visible")) {
+        frags[i].classList.remove("ia-visible");
+        return true;
+      }
+    }
+    if (impressApi) impressApi.prev();
+    return false;
+  }
+
+  // ---------- Dual-Screen Presenter Console (P) ----------
+  var presenterWin = null;
+  var presenterStartMs = Date.now();
+
+  function getSlideNotesHtml(stepEl) {
+    if (!stepEl) return "<em>No speaker notes for this slide.</em>";
+    var aside = stepEl.querySelector(".ia-speaker-notes");
+    return aside && aside.innerHTML.trim()
+      ? aside.innerHTML
+      : "<em>No speaker notes for this slide.</em>";
+  }
+
+  function getNextSlideInfo(activeId) {
+    var steps = Array.prototype.slice.call(document.querySelectorAll("#impress .step"));
+    for (var i = 0; i < steps.length; i++) {
+      if (steps[i].id === activeId && i + 1 < steps.length) {
+        var nxt = steps[i + 1];
+        var titleEl = nxt.querySelector(".ia-slide-title, h1, h2");
+        return (titleEl ? titleEl.textContent.trim() : nxt.id) + " (#" + nxt.id + ")";
+      }
+    }
+    return "End of presentation";
+  }
+
+  function syncPresenterConsole(activeStep) {
+    if (!presenterWin || presenterWin.closed || !activeStep) return;
+    var doc = presenterWin.document;
+    var curTitleEl = activeStep.querySelector(".ia-slide-title, h1, h2");
+    var curLabel = (curTitleEl ? curTitleEl.textContent.trim() : activeStep.id) + " (#" + activeStep.id + ")";
+    var curNode = doc.getElementById("ia-pc-current");
+    var nxtNode = doc.getElementById("ia-pc-next");
+    var notesNode = doc.getElementById("ia-pc-notes");
+    if (curNode) curNode.textContent = curLabel;
+    if (nxtNode) nxtNode.textContent = getNextSlideInfo(activeStep.id);
+    if (notesNode) notesNode.innerHTML = getSlideNotesHtml(activeStep);
+  }
+
+  function openPresenterConsole() {
+    if (presenterWin && !presenterWin.closed) {
+      presenterWin.focus();
+      syncPresenterConsole(document.querySelector("#impress .step.active"));
+      return;
+    }
+    presenterWin = window.open("", "impress_again_presenter", "width=880,height=640");
+    if (!presenterWin) return;
+    presenterStartMs = Date.now();
+    var htmlDoc = [
+      "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Presenter Console</title><style>",
+      "body{margin:0;padding:20px;font-family:system-ui,sans-serif;background:#0f172a;color:#f1f5f9;display:grid;grid-template-rows:auto auto 1fr;gap:14px;height:100vh;box-sizing:border-box}",
+      ".top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:10px}",
+      ".timers{display:flex;gap:16px;font-family:monospace;font-size:1.25rem}",
+      "#ia-pc-elapsed{cursor:pointer;color:#38bdf8}",
+      ".meta{display:grid;grid-template-columns:1fr 1fr;gap:12px}",
+      ".card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px}",
+      ".label{font-size:.75rem;text-transform:uppercase;color:#94a3b8;margin-bottom:4px}",
+      "#ia-pc-notes{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:16px;overflow:auto;font-size:1.15rem;line-height:1.55}",
+      "button{background:#38bdf8;color:#0f172a;border:none;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer;margin-left:6px}",
+      "</style></head><body>",
+      "<div class='top'><div><strong>Presenter Console</strong><button id='pc-prev'>◀ Prev</button><button id='pc-next'>Next ▶</button></div>",
+      "<div class='timers'><span id='ia-pc-clock'>--:--:--</span><span id='ia-pc-elapsed' title='Click to reset timer'>00:00</span></div></div>",
+      "<div class='meta'><div class='card'><div class='label'>Current Slide</div><div id='ia-pc-current'></div></div>",
+      "<div class='card'><div class='label'>Next Slide</div><div id='ia-pc-next'></div></div></div>",
+      "<div id='ia-pc-notes'></div>",
+      "</body></html>",
+    ].join("");
+    presenterWin.document.open();
+    presenterWin.document.write(htmlDoc);
+    presenterWin.document.close();
+
+    var pDoc = presenterWin.document;
+    pDoc.getElementById("pc-prev").addEventListener("click", function () { retreatFragmentOrPrev(); });
+    pDoc.getElementById("pc-next").addEventListener("click", function () { advanceFragmentOrNext(); });
+    pDoc.getElementById("ia-pc-elapsed").addEventListener("click", function () { presenterStartMs = Date.now(); });
+
+    var timerId = presenterWin.setInterval(function () {
+      if (!presenterWin || presenterWin.closed) {
+        clearInterval(timerId);
+        return;
+      }
+      var now = new Date();
+      var clk = pDoc.getElementById("ia-pc-clock");
+      if (clk) clk.textContent = now.toTimeString().slice(0, 8);
+      var diff = Math.floor((Date.now() - presenterStartMs) / 1000);
+      var mm = String(Math.floor(diff / 60)).padStart(2, "0");
+      var ss = String(diff % 60).padStart(2, "0");
+      var el = pDoc.getElementById("ia-pc-elapsed");
+      if (el) el.textContent = mm + ":" + ss;
+    }, 500);
+
+    syncPresenterConsole(document.querySelector("#impress .step.active"));
+  }
+
+  // ---------- On-Slide Laser Pointer (L) & Chalkboard Drawing (D, C to clear) ----------
+  var laserActive = false;
+  var drawActive = false;
+  var laserDot = null;
+  var drawCanvas = null;
+  var drawCtx = null;
+  var drawToolbar = null;
+  var drawColor = "#38bdf8";
+  var isDrawingStroke = false;
+
+  function ensureAnnotationLayer() {
+    if (!laserDot) {
+      laserDot = document.createElement("div");
+      laserDot.id = "ia-laser-dot";
+      laserDot.className = "ia-laser-dot";
+      laserDot.hidden = true;
+      document.body.appendChild(laserDot);
+    }
+    if (!drawCanvas) {
+      drawCanvas = document.createElement("canvas");
+      drawCanvas.id = "ia-draw-canvas";
+      drawCanvas.className = "ia-draw-canvas";
+      drawCanvas.hidden = true;
+      document.body.appendChild(drawCanvas);
+      drawCtx = drawCanvas.getContext("2d");
+
+      function resizeCanvas() {
+        drawCanvas.width = window.innerWidth;
+        drawCanvas.height = window.innerHeight;
+      }
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+
+      drawCanvas.addEventListener("pointerdown", function (ev) {
+        if (!drawActive || !drawCtx) return;
+        isDrawingStroke = true;
+        drawCtx.strokeStyle = drawColor;
+        drawCtx.lineWidth = 3.5;
+        drawCtx.lineCap = "round";
+        drawCtx.lineJoin = "round";
+        drawCtx.beginPath();
+        drawCtx.moveTo(ev.clientX, ev.clientY);
+      });
+      drawCanvas.addEventListener("pointermove", function (ev) {
+        if (!drawActive || !isDrawingStroke || !drawCtx) return;
+        drawCtx.lineTo(ev.clientX, ev.clientY);
+        drawCtx.stroke();
+      });
+      window.addEventListener("pointerup", function () {
+        isDrawingStroke = false;
+      });
+    }
+    if (!drawToolbar) {
+      drawToolbar = document.createElement("div");
+      drawToolbar.id = "ia-draw-toolbar";
+      drawToolbar.className = "ia-draw-toolbar";
+      drawToolbar.hidden = true;
+      ["#38bdf8", "#f43f5e", "#facc15", "#34d399", "#f8fafc"].forEach(function (hex) {
+        var swatch = document.createElement("button");
+        swatch.type = "button";
+        swatch.className = "ia-draw-swatch";
+        swatch.style.background = hex;
+        swatch.title = "Color " + hex;
+        swatch.addEventListener("click", function () { drawColor = hex; });
+        drawToolbar.appendChild(swatch);
+      });
+      var clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "ia-draw-clear";
+      clearBtn.textContent = "Clear (C)";
+      clearBtn.addEventListener("click", clearDrawing);
+      drawToolbar.appendChild(clearBtn);
+      document.body.appendChild(drawToolbar);
+    }
+  }
+
+  function clearDrawing() {
+    if (drawCtx && drawCanvas) {
+      drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+    }
+  }
+
+  function toggleLaser() {
+    ensureAnnotationLayer();
+    laserActive = !laserActive;
+    laserDot.hidden = !laserActive;
+    document.body.classList.toggle("ia-laser-on", laserActive);
+  }
+
+  function toggleDraw() {
+    ensureAnnotationLayer();
+    drawActive = !drawActive;
+    drawCanvas.hidden = !drawActive;
+    drawToolbar.hidden = !drawActive;
+    document.body.classList.toggle("ia-draw-on", drawActive);
+  }
+
+  document.addEventListener("pointermove", function (ev) {
+    if (laserActive && laserDot) {
+      laserDot.style.transform = "translate(" + ev.clientX + "px, " + ev.clientY + "px)";
+    }
+  });
+
   // ---------- Interactive Graph SVG renderer (used in HUD mini-map & overview nav slide) ----------
   function renderGraphSvg(container, activeId, width, height) {
     if (!graphData || !graphData.nodes || !graphData.nodes.length) return;
@@ -779,7 +1199,9 @@
     renderMermaidInScope(stepEl);
     renderCsvTablesInScope(stepEl);
     renderD3InScope(stepEl);
+    renderMathInScope(stepEl);
     activateColladaInStep(stepEl);
+    activateVideosInStep(stepEl);
   }
 
   function escapeHtml(str) {
@@ -801,11 +1223,59 @@
     });
 
     var prevBtn = document.getElementById("ia-hud-prev");
-    if (prevBtn) prevBtn.addEventListener("click", function () { if (impressApi) impressApi.prev(); });
+    if (prevBtn) prevBtn.addEventListener("click", function () { retreatFragmentOrPrev(); });
     var nextBtn = document.getElementById("ia-hud-next");
-    if (nextBtn) nextBtn.addEventListener("click", function () { if (impressApi) impressApi.next(); });
+    if (nextBtn) nextBtn.addEventListener("click", function () { advanceFragmentOrNext(); });
     var overviewBtn = document.getElementById("ia-hud-overview");
     if (overviewBtn) overviewBtn.addEventListener("click", function () { if (impressApi) impressApi.goto("nav-overview"); });
+    var presenterBtn = document.getElementById("ia-hud-presenter");
+    if (presenterBtn) presenterBtn.addEventListener("click", openPresenterConsole);
+    var laserBtn = document.getElementById("ia-hud-laser");
+    if (laserBtn) laserBtn.addEventListener("click", toggleLaser);
+    var drawBtn = document.getElementById("ia-hud-draw");
+    if (drawBtn) drawBtn.addEventListener("click", toggleDraw);
+
+    // Keyboard shortcuts for fragments, presenter console (P), laser (L), drawing (D / C)
+    document.addEventListener("keydown", function (ev) {
+      var tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : "";
+      if (tag === "input" || tag === "textarea" || tag === "select" || (ev.target && ev.target.isContentEditable)) {
+        return;
+      }
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+
+      var key = ev.key;
+      if (key === "p" || key === "P") {
+        ev.preventDefault();
+        openPresenterConsole();
+      } else if (key === "l" || key === "L") {
+        ev.preventDefault();
+        toggleLaser();
+      } else if (key === "d" || key === "D") {
+        ev.preventDefault();
+        toggleDraw();
+      } else if ((key === "c" || key === "C") && drawActive) {
+        ev.preventDefault();
+        clearDrawing();
+      } else if (key === " " || key === "ArrowRight" || key === "ArrowDown" || key === "PageDown") {
+        var active = document.querySelector("#impress .step.active");
+        var frags = getOrderedFragments(active);
+        var hasHidden = frags.some(function (f) { return !f.classList.contains("ia-visible"); });
+        if (hasHidden) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          advanceFragmentOrNext();
+        }
+      } else if (key === "ArrowLeft" || key === "ArrowUp" || key === "PageUp") {
+        var activePrev = document.querySelector("#impress .step.active");
+        var fragsPrev = getOrderedFragments(activePrev);
+        var hasShown = fragsPrev.some(function (f) { return f.classList.contains("ia-visible"); });
+        if (hasShown) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          retreatFragmentOrPrev();
+        }
+      }
+    }, true);
 
     var toggleMapBtn = document.getElementById("ia-hud-toggle-map");
     var minimap = document.getElementById("ia-hud-minimap");
@@ -825,6 +1295,7 @@
     var stepEl = event.target;
     hydrateStep(stepEl);
     updateHud(stepEl.id);
+    syncPresenterConsole(stepEl);
   });
 
   document.addEventListener("impress:stepleave", function (event) {
@@ -841,6 +1312,8 @@
     renderGraphvizInScope(stepEl);
     renderCsvTablesInScope(stepEl);
     renderD3InScope(stepEl);
+    renderMathInScope(stepEl);
+    initVideoPlayersInScope(stepEl);
   });
 
   document.addEventListener("impress-again:maskupdated", function (event) {
@@ -872,6 +1345,8 @@
         renderGraphvizInScope(el);
         renderCsvTablesInScope(el);
         renderD3InScope(el);
+        renderMathInScope(el);
+        initVideoPlayersInScope(el);
       });
       var active = document.querySelector("#impress .step.active") || document.querySelector("#impress .step");
       if (active) {

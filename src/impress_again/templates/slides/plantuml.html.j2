@@ -6,9 +6,15 @@
   </header>
   {% endif %}
   <div class="ia-slide-body ia-diagram-stage">
+    {% if inline_svg %}
+    <div class="ia-diagram ia-plantuml ia-plantuml-offline" id="ia-puml-{{ slide.id }}">
+      {{ inline_svg | safe }}
+    </div>
+    {% else %}
     <div class="ia-diagram ia-plantuml" id="ia-puml-{{ slide.id }}" data-source-b64="{{ diagram_b64 }}">
       <div class="ia-diagram-status">Rendering PlantUML diagram…</div>
       <noscript><pre>{{ diagram_source }}</pre></noscript>
     </div>
+    {% endif %}
   </div>
 </div>

@@ -95,7 +95,8 @@ d3.select(container).append("svg");
 
     video_el = soup.select_one("figure.ia-video video")
     assert video_el is not None
-    assert video_el["src"].startswith("data:video/mp4;base64,")
+    assert video_el["src"].startswith("assets/media/")
+    assert (tmp_path / "out" / video_el["src"]).is_file()
 
     link = soup.select_one('a.ia-slide-link[data-slide-target="target-slide"]')
     assert link is not None

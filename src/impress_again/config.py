@@ -76,9 +76,15 @@ def load_presentation_config(presentation_dir: Path) -> PresentationConfig:
         plantuml_server=str(
             rend_raw.get("plantuml_server", "https://www.plantuml.com/plantuml/svg")
         ).rstrip("/"),
+        plantuml_offline=_as_bool(rend_raw.get("plantuml_offline"), False),
+        plantuml_local_cmd=str(rend_raw.get("plantuml_local_cmd", "")).strip(),
         mermaid_theme=str(rend_raw.get("mermaid_theme", "dark")),
         grid_spacing_x=float(rend_raw.get("grid_spacing_x", 1400.0)),
         grid_spacing_y=float(rend_raw.get("grid_spacing_y", 1050.0)),
+        allow_python_snippets=_as_bool(rend_raw.get("allow_python_snippets"), True),
+        embed_videos=_as_bool(rend_raw.get("embed_videos"), False),
+        code_highlight=_as_bool(rend_raw.get("code_highlight"), True),
+        math=_as_bool(rend_raw.get("math"), True),
     )
 
     known_keys = {

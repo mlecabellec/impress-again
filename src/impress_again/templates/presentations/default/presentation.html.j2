@@ -71,12 +71,15 @@
         <strong id="ia-hud-current">Loading…</strong>
       </div>
       <div class="ia-hud-controls">
-        <button type="button" id="ia-hud-prev" title="Previous slide">◀</button>
-        <button type="button" id="ia-hud-next" title="Next slide">▶</button>
+        <button type="button" id="ia-hud-prev" title="Previous slide / fragment">◀</button>
+        <button type="button" id="ia-hud-next" title="Next slide / fragment">▶</button>
         {% if config.navigation.mode == 'both' and config.navigation.generate_overview %}
         <button type="button" id="ia-hud-overview" title="Graph Overview">Map</button>
         {% endif %}
         <button type="button" id="ia-hud-toggle-map" title="Toggle Mini-Map">Graph</button>
+        <button type="button" id="ia-hud-presenter" title="Open Presenter Console (P)">Notes</button>
+        <button type="button" id="ia-hud-laser" title="Toggle Laser Pointer (L)">Laser</button>
+        <button type="button" id="ia-hud-draw" title="Toggle Drawing Mode (D)">Draw</button>
       </div>
     </div>
     <div id="ia-hud-links" class="ia-hud-links"></div>

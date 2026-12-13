@@ -7,8 +7,9 @@ from pathlib import Path
 import click
 
 from impress_again import __version__
+from impress_again.auto_layout import VALID_AUTO_LAYOUTS, AutoPositionUpdate
 from impress_again.builder import build_presentation, validate_presentation
-from impress_again.server import serve_directory
+from impress_again.server import serve_directory, serve_with_watch
 
 CONTEXT_SETTINGS = {
     "help_option_names": ["-h", "--help"],
@@ -50,9 +51,15 @@ Rendering section:
     max_scale: 2.0                 Maximum zoom scale
     min_scale: 0.25                Minimum zoom scale
     plantuml_server: "https://www.plantuml.com/plantuml/svg"
+    plantuml_offline: false        true -> render PlantUML via local CLI at build time (air-gapped)
+    plantuml_local_cmd: ""         Optional custom local PlantUML command (e.g. "plantuml")
     mermaid_theme: "dark"          dark | default | forest | neutral
     grid_spacing_x: 1400           Fallback grid horizontal spacing (px)
     grid_spacing_y: 1050           Fallback grid vertical spacing (px)
+    allow_python_snippets: true    Enable build-time Python HTML snippets (```python-html & .py slides)
+    embed_videos: false            false -> keep videos in assets/media/ even in --single-file mode
+    code_highlight: true           Enable build-time Pygments syntax highlighting
+    math: true                     Enable offline vendored KaTeX math rendering ($...$ / $$...$$)
 """,
     "dot": """\
 DOT GRAPH TOPOLOGY (dots/*.dot)
@@ -90,6 +97,8 @@ SUPPORTED SLIDE TYPES
   plantuml   (.puml)        Direct PlantUML diagram slide (client-side Pako encoder -> SVG)
   dot        (.dot/.gv)     Direct Graphviz diagram slide rendered via @hpcc-js/wasm-graphviz
   mermaid    (.mmd)         Direct Mermaid v11 diagram slide
+  video      (.mp4/.webm)   Dedicated autonomous HTML5 video slide with embedded player controls
+  python     (.py)          Build-time Python script dynamically returning HTML
   navigation (generated)    Interactive graph overview map & branch hub slides
 """,
     "markdown": """\
@@ -105,12 +114,25 @@ Fenced code blocks:
   ```d3-bar       Pre-configured D3 bar chart from CSV (options: file, x, y, title, color, height)
   ```d3-line      Pre-configured D3 line chart from CSV (options: file, x, y, title, color, height)
   ```d3-wordcloud Pre-configured D3 word cloud from YAML (options: file, title, width, height)
+  ```video        Autonomous HTML5 video player (options: src, poster, caption, layout, fit,
+                  width, height, aspect, autoplay, loop, muted, controls, start, end, playback_rate)
+  ```python-html  Build-time Python snippet rendering dynamic HTML (via render(ctx), html, or print)
+  ```lang {2-4}   Build-time Pygments syntax highlighting with optional line focus & linenos
+
+Layouts, Notes, Fragments & Math:
+  ::: columns 2:1 ... ||| ... :::   Multi-column responsive grid layout
+  ::: fragment [zoom] ... :::       Incremental step-by-step reveal (or {.fragment} via attr_list)
+  ::: notes ... :::                 Speaker notes shown in Presenter Console (press P)
+  $E = mc^2$ / $$...$$              Offline KaTeX math rendering (vendored JS/CSS/fonts)
 
 Media & internal links:
-  ![Caption](media/img.png)        Raster image (copied or base64-inlined in single-file mode)
-  ![Vector](media/diagram.svg)     Inline SVG figure
-  ![Demo](media/clip.mp4)          Auto-upgraded to <video controls> with lazy pause on mask/leave
-  [Jump to Details](#details)      Smooth impress().goto('details') slide navigation link
+  ![Caption](media/img.png)                      Raster image (copied or base64-inlined)
+  ![Vector](media/diagram.svg)                   Inline SVG figure
+  ![Demo](media/clip.mp4){width=80% autoplay}    Autonomous embedded HTML5 video player
+  [Jump to Details](#details)                    Smooth impress().goto('details') slide link
+
+Presenter Shortcuts:
+  P (Presenter Console) | L (Laser Pointer) | D (Draw Overlay) | C (Clear Drawing) | Print (PDF)
 """,
     "masking": """\
 DYNAMIC SLIDE MASKING & WEBASSEMBLY
@@ -153,17 +175,24 @@ QUICKSTART EXAMPLES
   # Validate and auto-create starter stubs for any missing slide files declared in dots/*.dot
   impress-again validate my-deck --create-missing
 
+  # Validate and auto-position unpositioned slides in 3D (layered3d | helix | sphere | grid3d)
+  impress-again validate my-deck --auto-position --layout helix
+
   # Build multi-file presentation
   impress-again build my-deck -o build/my-deck
 
-  # Build portable single-file offline HTML5 presentation (works over file://)
+  # Build portable single-file offline HTML5 presentation (videos kept external by default)
   impress-again build my-deck -o build/my-deck-portable --single-file
+
+  # Build air-gapped presentation with offline local PlantUML SVG rendering
+  impress-again build my-deck -o build/my-deck-offline --single-file --offline-plantuml
 
   # Build with WebAssembly masking disabled (pure-JS BFS fallback)
   impress-again build my-deck -o build/my-deck-js --no-wasm
 
-  # Serve locally for browser preview
+  # Serve locally for browser preview (or --watch a source project for live reload)
   impress-again serve build/my-deck --host 127.0.0.1 --port 8080
+  impress-again serve my-deck --watch --port 8080
 """,
 }
 
@@ -305,7 +334,8 @@ flowchart LR
     epilog=(
         "\b\nExamples:\n"
         "  impress-again validate tests/presentations/01_markdown_and_data\n"
-        "  impress-again validate ./my-deck --create-missing"
+        "  impress-again validate ./my-deck --create-missing\n"
+        "  impress-again validate ./my-deck --auto-position --layout layered3d"
     ),
 )
 @click.argument("presentation_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
@@ -315,20 +345,55 @@ flowchart LR
     default=False,
     help="Create starter stub files for any missing slide files declared in dots/*.dot before validating.",
 )
-def validate(presentation_dir: Path, create_missing: bool) -> None:
+@click.option(
+    "--auto-position",
+    is_flag=True,
+    default=False,
+    help="Compute collision-free 3D positions (x, y, z, rx, ry, rz) and persist them into dots/*.dot.",
+)
+@click.option(
+    "--layout",
+    type=click.Choice(VALID_AUTO_LAYOUTS, case_sensitive=False),
+    default="layered3d",
+    show_default=True,
+    help="3D auto-positioning algorithm used with --auto-position.",
+)
+@click.option(
+    "--overwrite-positions",
+    is_flag=True,
+    default=False,
+    help="With --auto-position, recompute and overwrite coordinates even for already-positioned slides.",
+)
+def validate(
+    presentation_dir: Path,
+    create_missing: bool,
+    auto_position: bool,
+    layout: str,
+    overwrite_positions: bool,
+) -> None:
     """Validate presentation.yaml, DOT graphs, slide assets, and internal links.
 
     Exits with status 0 if valid (printing any warnings to stderr) or status 1 if
     blocking configuration, DOT, template, or missing-file errors are found.
     """
     created_files: list[Path] = []
+    positioned_slides: list[AutoPositionUpdate] = []
     errors, warnings = validate_presentation(
         presentation_dir,
         create_missing=create_missing,
         created_files=created_files,
+        auto_position=auto_position,
+        layout=layout.lower(),
+        overwrite_positions=overwrite_positions,
+        positioned_slides=positioned_slides,
     )
     for path in created_files:
         click.echo(f"CREATED: {path}")
+    for upd in positioned_slides:
+        click.echo(
+            f"POSITIONED: {upd.slide_id} -> ({upd.x:.1f}, {upd.y:.1f}, {upd.z:.1f}) "
+            f"rot=({upd.rx:.1f}, {upd.ry:.1f}, {upd.rz:.1f}) [{upd.dot_file.name}]"
+        )
     for warn in warnings:
         click.echo(f"WARNING: {warn}", err=True)
     for err in errors:
@@ -344,6 +409,7 @@ def validate(presentation_dir: Path, create_missing: bool) -> None:
         "\b\nExamples:\n"
         "  impress-again build ./my-deck -o ./out\n"
         "  impress-again build ./my-deck -o ./out --single-file\n"
+        "  impress-again build ./my-deck -o ./out --single-file --offline-plantuml\n"
         "  impress-again build ./my-deck -o ./out --multi-file --no-wasm"
     ),
 )
@@ -360,7 +426,7 @@ def validate(presentation_dir: Path, create_missing: bool) -> None:
     "--single-file/--multi-file",
     "single_file",
     default=None,
-    help="Override presentation.yaml single_file mode (embed all CSS/JS/WASM/media into index.html).",
+    help="Override presentation.yaml single_file mode (embed CSS/JS/WASM/media; videos stay external unless --embed-videos).",
 )
 @click.option(
     "--wasm/--no-wasm",
@@ -368,11 +434,32 @@ def validate(presentation_dir: Path, create_missing: bool) -> None:
     default=None,
     help="Override presentation.yaml use_wasm mode (enable or disable graph_mask.wasm engine).",
 )
+@click.option(
+    "--allow-python/--no-python",
+    "allow_python",
+    default=None,
+    help="Enable or disable build-time Python HTML snippet execution.",
+)
+@click.option(
+    "--embed-videos/--external-videos",
+    "embed_videos",
+    default=None,
+    help="In --single-file mode, inline videos as base64 (--embed-videos) or keep them in assets/media/ (--external-videos).",
+)
+@click.option(
+    "--offline-plantuml/--remote-plantuml",
+    "offline_plantuml",
+    default=None,
+    help="Render PlantUML diagrams at build time via local CLI for air-gapped HTML.",
+)
 def build(
     presentation_dir: Path,
     output_dir: Path | None,
     single_file: bool | None,
     use_wasm: bool | None,
+    allow_python: bool | None,
+    embed_videos: bool | None,
+    offline_plantuml: bool | None,
 ) -> None:
     """Build an impress.js HTML5 presentation from PRESENTATION_DIR.
 
@@ -387,6 +474,9 @@ def build(
             target_out,
             single_file_override=single_file,
             use_wasm_override=use_wasm,
+            allow_python_override=allow_python,
+            embed_videos_override=embed_videos,
+            offline_plantuml_override=offline_plantuml,
         )
     except Exception as exc:
         raise click.ClickException(str(exc)) from exc
@@ -400,14 +490,52 @@ def build(
 
 @main.command(
     context_settings=CONTEXT_SETTINGS,
-    epilog="Example:\n  impress-again serve build/presentations/01_markdown_and_data --port 8080",
+    epilog=(
+        "\b\nExamples:\n"
+        "  impress-again serve build/presentations/01_markdown_and_data --port 8080\n"
+        "  impress-again serve tests/presentations/01_markdown_and_data --watch --port 8080"
+    ),
 )
 @click.argument("directory", type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.option("--host", default="127.0.0.1", show_default=True, help="Bind address.")
 @click.option("--port", default=8080, show_default=True, type=int, help="HTTP port.")
-def serve(directory: Path, host: str, port: int) -> None:
-    """Serve a built presentation directory over HTTP with WASM/SVG/DAE MIME types."""
-    serve_directory(directory, host=host, port=port)
+@click.option(
+    "--watch",
+    is_flag=True,
+    default=False,
+    help="Watch a presentation source directory, auto-rebuild on changes, and live-reload browsers.",
+)
+@click.option(
+    "-o",
+    "--output",
+    "output_dir",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Build output directory used with --watch (default: <directory>/dist).",
+)
+def serve(
+    directory: Path,
+    host: str,
+    port: int,
+    watch: bool,
+    output_dir: Path | None,
+) -> None:
+    """Serve a built presentation directory over HTTP (or live-reload a source project with --watch)."""
+    if watch:
+        if not (directory / "presentation.yaml").is_file():
+            raise click.ClickException(
+                f"--watch requires a presentation source directory containing presentation.yaml: {directory}"
+            )
+        target_out = output_dir if output_dir is not None else (directory / "dist")
+        serve_with_watch(
+            directory,
+            target_out,
+            lambda: build_presentation(directory, target_out),
+            host=host,
+            port=port,
+        )
+    else:
+        serve_directory(directory, host=host, port=port)
 
 
 @main.command(

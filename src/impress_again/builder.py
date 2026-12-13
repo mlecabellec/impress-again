@@ -10,13 +10,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from impress_again.asset_bundler import AssetBundler, safe_inline_js
+from impress_again.auto_layout import AutoPositionUpdate, auto_position_dots
 from impress_again.config import load_presentation_config
 from impress_again.dot_parser import (
     parse_dots_directory,
     resolve_coordinates,
     validate_graph,
 )
-from impress_again.markdown_renderer import extract_internal_slide_links
+from impress_again.markdown_renderer import (
+    extract_internal_slide_links,
+    extract_python_snippets,
+)
 from impress_again.models import (
     SUPPORTED_SLIDE_TYPES,
     PresentationConfig,
@@ -24,6 +28,7 @@ from impress_again.models import (
     SlideNode,
 )
 from impress_again.navigation import populate_navigation, serialize_navigation_graph
+from impress_again.python_runner import check_python_syntax
 from impress_again.slide_renderer import (
     create_jinja_env,
     render_slide_content,
@@ -138,6 +143,19 @@ def _render_slide_stub(node: SlideNode) -> str:
             "</COLLADA>\n"
         )
 
+    if node.slide_type == "python":
+        return (
+            '"""Dynamic HTML slide generated with Python."""\n\n'
+            "def render(ctx):\n"
+            f'    title = ctx["escape_html"]("{esc_quote}")\n'
+            '    return f"""\n'
+            '<div class="ia-custom-html">\n'
+            "  <h2>{title}</h2>\n"
+            f'  <p>TODO: Generate dynamic HTML for <code>{esc_id}</code>.</p>\n'
+            "</div>\n"
+            '"""\n'
+        )
+
     return f"# {title}\n"
 
 
@@ -150,6 +168,9 @@ def create_missing_slide_files(
 
     for node in graph.nodes.values():
         if node.slide_type == "navigation" or node.generated:
+            continue
+        if node.slide_type == "video":
+            # Binary video files cannot be meaningfully scaffolded as text stubs
             continue
         if node.slide_type not in SUPPORTED_SLIDE_TYPES or not node.file:
             continue
@@ -173,11 +194,18 @@ def validate_presentation(
     *,
     create_missing: bool = False,
     created_files: list[Path] | None = None,
+    auto_position: bool = False,
+    layout: str = "layered3d",
+    overwrite_positions: bool = False,
+    positioned_slides: list[AutoPositionUpdate] | None = None,
 ) -> tuple[list[str], list[str]]:
     """Validate a presentation directory. Returns `(errors, warnings)`.
 
     When `create_missing` is True, missing slide files declared in `dots/*.dot`
     are scaffolded with type-appropriate starter stubs prior to validation.
+    When `auto_position` is True, collision-free 3D coordinates are computed and
+    persisted back into `dots/*.dot` for unpositioned slides (or all slides when
+    `overwrite_positions=True`).
     """
     errors: list[str] = []
     warnings: list[str] = []
@@ -203,6 +231,20 @@ def validate_presentation(
         if created_files is not None:
             created_files.extend(newly_created)
 
+    if auto_position:
+        try:
+            updates = auto_position_dots(
+                presentation_dir,
+                graph,
+                config,
+                layout=layout,
+                overwrite=overwrite_positions,
+            )
+            if positioned_slides is not None:
+                positioned_slides.extend(updates)
+        except Exception as exc:
+            errors.append(f"Auto-positioning failed: {exc}")
+
     errors.extend(validate_graph(graph, config, presentation_dir))
 
     slides_dir = presentation_dir / "slides"
@@ -215,7 +257,7 @@ def validate_presentation(
                 if len(graph.outgoing(sid)) >= 2:
                     known_ids.add(f"nav-branch-{sid}")
 
-    # Check internal markdown links
+    # Check internal markdown links and Python snippet syntax
     for sid, node in graph.nodes.items():
         if node.slide_type == "markdown" and node.file:
             src_path = slides_dir / node.file
@@ -226,6 +268,18 @@ def validate_presentation(
                         warnings.append(
                             f"Slide '{sid}' links to '#{target_id}', which is not a known slide ID."
                         )
+                for idx, snippet in enumerate(extract_python_snippets(md_text), start=1):
+                    syn_err = check_python_syntax(
+                        snippet, f"{src_path} (python-html block #{idx})"
+                    )
+                    if syn_err:
+                        errors.append(syn_err)
+        elif node.slide_type == "python" and node.file:
+            src_path = slides_dir / node.file
+            if src_path.is_file():
+                syn_err = check_python_syntax(src_path.read_text(encoding="utf-8"), str(src_path))
+                if syn_err:
+                    errors.append(syn_err)
 
     return errors, warnings
 
@@ -236,6 +290,9 @@ def build_presentation(
     *,
     single_file_override: bool | None = None,
     use_wasm_override: bool | None = None,
+    allow_python_override: bool | None = None,
+    embed_videos_override: bool | None = None,
+    offline_plantuml_override: bool | None = None,
 ) -> BuildResult:
     """Build an impress.js presentation from `presentation_dir` into `output_dir`."""
     presentation_dir = presentation_dir.resolve()
@@ -246,6 +303,12 @@ def build_presentation(
         config.single_file = single_file_override
     if use_wasm_override is not None:
         config.use_wasm = use_wasm_override
+    if allow_python_override is not None:
+        config.rendering.allow_python_snippets = allow_python_override
+    if embed_videos_override is not None:
+        config.rendering.embed_videos = embed_videos_override
+    if offline_plantuml_override is not None:
+        config.rendering.plantuml_offline = offline_plantuml_override
 
     graph: PresentationGraph = parse_dots_directory(presentation_dir)
     errors = validate_graph(graph, config, presentation_dir)
@@ -266,6 +329,7 @@ def build_presentation(
         output_dir=output_dir,
         single_file=config.single_file,
         use_wasm=config.use_wasm,
+        embed_videos=config.rendering.embed_videos,
     )
 
     ordered_slides = graph.ordered_slides(config.first_slide)

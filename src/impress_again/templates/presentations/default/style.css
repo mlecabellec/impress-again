@@ -563,3 +563,318 @@ html, body {
 .ia-graph-node:hover circle {
   fill: #38bdf8;
 }
+
+/* ---------- Autonomous Embedded Video Player & Layouts ---------- */
+.ia-video-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+}
+
+.ia-media.ia-video {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 12px auto;
+}
+
+.ia-media.ia-video-layout-left {
+  align-items: flex-start;
+  float: left;
+  margin: 8px 20px 12px 0;
+  max-width: 55%;
+}
+
+.ia-media.ia-video-layout-right {
+  align-items: flex-end;
+  float: right;
+  margin: 8px 0 12px 20px;
+  max-width: 55%;
+}
+
+.ia-media.ia-video-layout-full,
+.ia-media.ia-video-layout-cover {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.ia-video-player {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #020617;
+  border: 1px solid var(--ia-surface-border);
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+}
+
+.ia-video-layout-full .ia-video-player,
+.ia-video-layout-cover .ia-video-player {
+  width: 100%;
+  height: 100%;
+}
+
+.ia-video-player video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: 440px;
+  background: #020617;
+  border: none;
+  border-radius: 0;
+}
+
+.ia-video-slide-figure .ia-video-player video,
+.ia-video-layout-full .ia-video-player video,
+.ia-video-layout-cover .ia-video-player video {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.ia-vp-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(15, 23, 42, 0.94);
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.ia-vp-btn {
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.ia-vp-btn:hover {
+  border-color: var(--ia-accent);
+  color: #7dd3fc;
+}
+
+.ia-vp-seek {
+  flex: 1 1 auto;
+  accent-color: var(--ia-accent);
+  cursor: pointer;
+}
+
+.ia-vp-time {
+  font-family: var(--ia-font-mono);
+  font-size: 0.75rem;
+  color: var(--ia-text-muted);
+  white-space: nowrap;
+}
+
+/* ---------- Multi-Column Layouts ---------- */
+.ia-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 22px;
+  align-items: start;
+  margin: 12px 0;
+}
+
+.ia-col {
+  min-width: 0;
+}
+
+/* ---------- Incremental Fragments ---------- */
+.fragment {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: none;
+}
+
+.fragment.ia-frag-zoom {
+  transform: scale(0.92);
+}
+
+.fragment.ia-visible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* ---------- Offline KaTeX Math ---------- */
+.ia-math-display {
+  margin: 14px auto;
+  text-align: center;
+  overflow-x: auto;
+}
+
+/* ---------- Build-Time Pygments Syntax Highlighting ---------- */
+.ia-code-block {
+  position: relative;
+  margin: 12px 0;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.ia-code-lang {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-size: 0.7rem;
+  font-family: var(--ia-font-mono);
+  text-transform: uppercase;
+  color: var(--ia-text-muted);
+  pointer-events: none;
+}
+
+.ia-code-block .ia-codehilite pre {
+  margin: 0;
+  padding: 14px 16px;
+  border: none;
+  background: transparent;
+  font-family: var(--ia-font-mono);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+.ia-code-block .ia-codehilite .hll {
+  display: block;
+  background: rgba(56, 189, 248, 0.18);
+  border-left: 3px solid var(--ia-accent);
+  margin: 0 -16px;
+  padding: 0 13px;
+}
+
+.ia-code-block .ia-codehilite table.ia-codehilite {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ia-code-block .ia-codehilite .linenos {
+  width: 1%;
+  padding-right: 12px;
+  color: #64748b;
+  border-right: 1px solid rgba(148, 163, 184, 0.16);
+  user-select: none;
+}
+
+.ia-codehilite .k, .ia-codehilite .kd, .ia-codehilite .kn, .ia-codehilite .kp, .ia-codehilite .kr, .ia-codehilite .kt { color: #c084fc; font-weight: 600; }
+.ia-codehilite .s, .ia-codehilite .s1, .ia-codehilite .s2, .ia-codehilite .sa, .ia-codehilite .sb, .ia-codehilite .sc, .ia-codehilite .sd, .ia-codehilite .si { color: #86efac; }
+.ia-codehilite .c, .ia-codehilite .c1, .ia-codehilite .cm, .ia-codehilite .cs { color: #64748b; font-style: italic; }
+.ia-codehilite .nf, .ia-codehilite .fm, .ia-codehilite .nc { color: #38bdf8; }
+.ia-codehilite .nb, .ia-codehilite .bp { color: #7dd3fc; }
+.ia-codehilite .mi, .ia-codehilite .mf, .ia-codehilite .mh, .ia-codehilite .mo { color: #fbbf24; }
+.ia-codehilite .o, .ia-codehilite .ow { color: #f472b6; }
+.ia-codehilite .nd { color: #fb923c; }
+
+/* ---------- On-Slide Laser Pointer & Drawing Overlay ---------- */
+.ia-laser-dot {
+  position: fixed;
+  top: -9px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ff4d4f 0%, #ef4444 55%, rgba(239, 68, 68, 0) 100%);
+  box-shadow: 0 0 18px 6px rgba(239, 68, 68, 0.7);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.ia-draw-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  cursor: crosshair;
+}
+
+.ia-draw-toolbar {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9995;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.ia-draw-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #f8fafc;
+  cursor: pointer;
+}
+
+.ia-draw-clear {
+  background: rgba(51, 65, 85, 0.9);
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+/* ---------- Print / PDF Handout Export ---------- */
+@media print {
+  html, body {
+    overflow: visible !important;
+    height: auto !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  #ia-nav-hud,
+  #ia-draw-canvas,
+  #ia-draw-toolbar,
+  #ia-laser-dot,
+  .fallback-message,
+  .ia-vp-controls {
+    display: none !important;
+  }
+
+  #impress,
+  #impress > div {
+    position: static !important;
+    transform: none !important;
+    width: auto !important;
+    height: auto !important;
+  }
+
+  .step.ia-step,
+  .step.ia-step.ia-masked {
+    display: flex !important;
+    position: relative !important;
+    transform: none !important;
+    opacity: 1 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 90vh;
+    margin: 0 0 24px 0 !important;
+    page-break-after: always;
+    break-after: page;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+
+  .fragment {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -15,8 +15,11 @@ mimetypes.add_type("image/svg+xml", ".svg")
 mimetypes.add_type("video/mp4", ".mp4")
 mimetypes.add_type("video/webm", ".webm")
 mimetypes.add_type("video/ogg", ".ogv")
+mimetypes.add_type("video/quicktime", ".mov")
 mimetypes.add_type("application/wasm", ".wasm")
 mimetypes.add_type("model/vnd.collada+xml", ".dae")
+
+VIDEO_EXTENSIONS = frozenset({".mp4", ".webm", ".ogv", ".ogg", ".mov"})
 
 
 def safe_inline_js(js_source: str) -> str:
@@ -32,6 +35,9 @@ class FeatureUsage:
     graphviz: bool = False
     three: bool = False
     pako: bool = False
+    katex: bool = False
+    pygments: bool = False
+    video: bool = False
 
 
 @dataclass
@@ -42,6 +48,7 @@ class AssetBundler:
     output_dir: Path
     single_file: bool
     use_wasm: bool
+    embed_videos: bool = False
     features: FeatureUsage = field(default_factory=FeatureUsage)
     _copied_media: dict[Path, str] = field(default_factory=dict)
 
@@ -60,16 +67,28 @@ class AssetBundler:
                 return cand
         return None
 
-    def bundle_media_url(self, ref: str, base_file: Path | None = None) -> str:
-        """Return either a base64 data URI (single-file) or relative `assets/media/...` URL."""
+    def bundle_media_url(
+        self, ref: str, base_file: Path | None = None, *, force_inline: bool | None = None
+    ) -> str:
+        """Return either a base64 data URI (single-file) or relative `assets/media/...` URL.
+
+        Video files remain external in `assets/media/` even in `single_file` mode unless
+        `embed_videos=True` (or `force_inline=True`), keeping single-file HTML decks light
+        and portable alongside their video assets.
+        """
         resolved = self.resolve_slide_file(ref, base_file)
         if resolved is None:
             return ref
 
         mime, _ = mimetypes.guess_type(resolved.name)
         mime = mime or "application/octet-stream"
+        is_video = resolved.suffix.lower() in VIDEO_EXTENSIONS
 
-        if self.single_file:
+        should_inline = self.single_file and (not is_video or self.embed_videos)
+        if force_inline is not None:
+            should_inline = force_inline
+
+        if should_inline:
             encoded = base64.b64encode(resolved.read_bytes()).decode("ascii")
             return f"data:{mime};base64,{encoded}"
 
@@ -90,6 +109,8 @@ class AssetBundler:
         css_entries: list[tuple[str, Path]] = [
             ("impress-common.css", vendor_root / "impress.js" / "css" / "impress-common.css"),
         ]
+        if self.features.katex:
+            css_entries.append(("katex.min.css", vendor_root / "katex" / "katex.min.css"))
 
         js_entries: list[tuple[str, Path]] = [
             ("impress.js", vendor_root / "impress.js" / "js" / "impress.js"),
@@ -112,6 +133,8 @@ class AssetBundler:
             js_entries.append(
                 ("pako_deflate.min.js", vendor_root / "pako" / "pako_deflate.min.js")
             )
+        if self.features.katex:
+            js_entries.append(("katex.min.js", vendor_root / "katex" / "katex.min.js"))
 
         wasm_path = vendor_root / "wasm" / "graph_mask.wasm"
 

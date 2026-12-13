@@ -30,6 +30,12 @@ _EXTENSION_TO_SLIDE_TYPE = {
     ".gv": "dot",
     ".mmd": "mermaid",
     ".mermaid": "mermaid",
+    ".mp4": "video",
+    ".webm": "video",
+    ".ogv": "video",
+    ".ogg": "video",
+    ".mov": "video",
+    ".py": "python",
 }
 
 _PSEUDO_NODES = {"node", "edge", "graph", '"\\n"', "\\n"}
@@ -67,6 +73,9 @@ def _infer_slide_type(explicit_type: str | None, filename: str | None) -> str:
             "dae": "collada",
             "3d": "collada",
             "nav": "navigation",
+            "py": "python",
+            "mp4": "video",
+            "webm": "video",
         }
         norm = aliases.get(norm, norm)
         return norm

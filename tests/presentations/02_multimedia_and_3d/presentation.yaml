@@ -17,4 +17,5 @@ rendering:
   default_height: 768
   transition_duration: 700
   plantuml_server: "https://www.plantuml.com/plantuml/svg"
+  plantuml_offline: true
   mermaid_theme: "dark"

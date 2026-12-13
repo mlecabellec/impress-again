@@ -1,0 +1,11 @@
+<div class="ia-slide ia-slide-python">
+  {% if slide.label %}
+  <header class="ia-slide-header">
+    <h1 class="ia-slide-title">{{ slide.label }}</h1>
+    <span class="ia-badge">Python</span>
+  </header>
+  {% endif %}
+  <div class="ia-slide-body ia-python-stage">
+    {{ html_content | safe }}
+  </div>
+</div>

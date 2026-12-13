@@ -45,10 +45,29 @@ digraph multimedia_deck {
     slideType="mermaid"
   ];
 
+  video_direct [
+    id="video-direct",
+    label="Dedicated Autonomous Video Slide",
+    file="demo.mp4",
+    slideType="video",
+    autoplay="true",
+    loop="true",
+    muted="true"
+  ];
+
+  python_direct [
+    id="python-direct",
+    label="Dynamic Python HTML Slide",
+    file="dynamic_stats.py",
+    slideType="python"
+  ];
+
   cover -> schematic [label="View SVG", dx=1400, dy=0, dz=0];
   schematic -> model3d [label="Inspect 3D Collada", dx=1400, dy=0, dz=-300, dry=20];
   model3d -> puml_direct [label="PlantUML Source", dx=1400, dy=800, dz=0, dry=-20];
   puml_direct -> dot_direct [label="Graphviz Source", dx=-1400, dy=600, dz=0, drz=10];
   dot_direct -> mermaid_direct [label="Mermaid Source", dx=-1400, dy=0, dz=200, drz=-10];
-  mermaid_direct -> cover [label="Back to Cover"];
+  mermaid_direct -> video_direct [label="Video Slide", dx=-1400, dy=0, dz=0];
+  video_direct -> python_direct [label="Python HTML Slide", dx=0, dy=-800, dz=0];
+  python_direct -> cover [label="Back to Cover"];
 }

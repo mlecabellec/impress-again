@@ -12,7 +12,10 @@ from jinja2 import ChoiceLoader, Environment, FileSystemLoader, select_autoescap
 from impress_again.asset_bundler import AssetBundler
 from impress_again.markdown_renderer import render_markdown_slide
 from impress_again.models import PresentationConfig, PresentationGraph, SlideNode
+from impress_again.plantuml_offline import render_plantuml_offline_svg
+from impress_again.python_runner import execute_python_html
 from impress_again.resources import get_builtin_templates_dir
+from impress_again.video_renderer import render_video_figure
 
 _BODY_RE = re.compile(r"<body[^>]*>(.*?)</body>", re.IGNORECASE | re.DOTALL)
 _ATTR_SRC_RE = re.compile(r'(\b(?:src|poster)\s*=\s*["\'])([^"\']+)(["\'])', re.IGNORECASE)
@@ -115,7 +118,13 @@ def render_slide_content(
         src_path = slides_dir / slide.file
         md_text = src_path.read_text(encoding="utf-8")
         context["html_content"] = render_markdown_slide(
-            md_text, src_path, slide.id, known_ids, bundler
+            md_text,
+            src_path,
+            slide.id,
+            known_ids,
+            bundler,
+            config=config,
+            slide_title=slide.display_title(),
         )
 
     elif slide.slide_type == "svg":
@@ -141,9 +150,14 @@ def render_slide_content(
 
     elif slide.slide_type == "plantuml":
         assert slide.file is not None
-        bundler.features.pako = True
         src_path = slides_dir / slide.file
         source_text = src_path.read_text(encoding="utf-8").strip()
+        offline_svg = render_plantuml_offline_svg(source_text, config.rendering)
+        if offline_svg is not None:
+            context["inline_svg"] = offline_svg
+        else:
+            bundler.features.pako = True
+            context["inline_svg"] = None
         context["diagram_source"] = source_text
         context["diagram_b64"] = _b64(source_text)
 
@@ -162,6 +176,34 @@ def render_slide_content(
         source_text = src_path.read_text(encoding="utf-8").strip()
         context["diagram_source"] = source_text
         context["diagram_b64"] = _b64(source_text)
+
+    elif slide.slide_type == "video":
+        assert slide.file is not None
+        src_path = slides_dir / slide.file
+        context["video_html"] = render_video_figure(
+            slide.file,
+            bundler=bundler,
+            source_file=src_path,
+            options=dict(slide.extra_attrs),
+            alt=slide.label,
+            widget_id=f"ia-video-{slide.id}",
+            is_dedicated_slide=True,
+        )
+
+    elif slide.slide_type == "python":
+        assert slide.file is not None
+        src_path = slides_dir / slide.file
+        code = src_path.read_text(encoding="utf-8")
+        context["html_content"] = execute_python_html(
+            code,
+            slide_id=slide.id,
+            slide_title=slide.display_title(),
+            source_file=src_path,
+            slides_dir=slides_dir,
+            presentation_dir=slides_dir.parent,
+            config=config,
+            bundler=bundler,
+        )
 
     elif slide.slide_type == "navigation":
         context["nav_links"] = slide.nav_links

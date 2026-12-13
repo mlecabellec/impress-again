@@ -63,18 +63,38 @@ def test_presentation_01_markdown_and_data_multifile_and_singlefile(tmp_path: Pa
     assert (out_multi / "assets" / "vendor" / "pako_deflate.min.js").is_file()
     assert (out_multi / "assets" / "vendor" / "graph_mask.wasm").is_file()
 
-    # 2. Single-file override embeds PNG & MP4 as base64 data URIs
+    # 2. Single-file override embeds CSS/JS/WASM/PNG, while keeping video external in assets/media/
     out_single = tmp_path / "p01_single"
     res_single = build_presentation(pres_dir, out_single, single_file_override=True)
     assert res_single.single_file is True
     single_soup = BeautifulSoup(res_single.output_html.read_text(encoding="utf-8"), "html.parser")
     assert single_soup.select("script[src]") == []
     assert single_soup.select('link[rel="stylesheet"]') == []
-    assert single_soup.select_one("#intro video")["src"].startswith("data:video/mp4;base64,")
+    intro_video_src = single_soup.select_one("#intro video")["src"]
+    assert intro_video_src.startswith("assets/media/")
+    assert (out_single / intro_video_src).is_file()
     assert any(
         img["src"].startswith("data:image/png;base64,")
         for img in single_soup.select("#intro img")
     )
+    # Check new advanced-features slide rendered all new extensions
+    assert single_soup.select_one("#advanced-features .ia-columns") is not None
+    assert single_soup.select_one("#advanced-features .ia-python-html .ia-kpi-box") is not None
+    assert single_soup.select_one("#advanced-features .ia-code-block .ia-codehilite .hll") is not None
+    assert single_soup.select_one("#advanced-features .ia-math-inline") is not None
+    assert single_soup.select_one("#advanced-features .ia-math-display") is not None
+    assert single_soup.select_one("#advanced-features .fragment") is not None
+    assert single_soup.select_one("#advanced-features aside.ia-speaker-notes") is not None
+    assert single_soup.select_one('#advanced-features .ia-video-player[data-ia-custom-player="true"]') is not None
+    assert "katex" in res_single.output_html.read_text(encoding="utf-8").lower()
+
+    # 3. Single-file with explicit embed_videos_override=True inlines MP4 as base64
+    out_single_embed = tmp_path / "p01_single_embed"
+    build_presentation(
+        pres_dir, out_single_embed, single_file_override=True, embed_videos_override=True
+    )
+    embed_soup = BeautifulSoup((out_single_embed / "index.html").read_text(encoding="utf-8"), "html.parser")
+    assert embed_soup.select_one("#intro video")["src"].startswith("data:video/mp4;base64,")
 
 
 def test_presentation_02_multimedia_and_3d_single_file(tmp_path: Path) -> None:
@@ -88,7 +108,7 @@ def test_presentation_02_multimedia_and_3d_single_file(tmp_path: Path) -> None:
     assert res.single_file is True
     assert res.masking_mode == "neighbors"
     assert res.navigation_mode == "widgets"
-    assert res.slide_count == 6
+    assert res.slide_count == 8
 
     html_text = res.output_html.read_text(encoding="utf-8")
     soup = BeautifulSoup(html_text, "html.parser")
@@ -104,6 +124,12 @@ def test_presentation_02_multimedia_and_3d_single_file(tmp_path: Path) -> None:
     assert soup.select_one('#puml-direct[data-slide-type="plantuml"] .ia-plantuml') is not None
     assert soup.select_one('#dot-direct[data-slide-type="dot"] .ia-graphviz') is not None
     assert soup.select_one('#mermaid-direct[data-slide-type="mermaid"] .ia-mermaid') is not None
+    assert soup.select_one('#video-direct[data-slide-type="video"] video') is not None
+    assert soup.select_one('#python-direct[data-slide-type="python"] .ia-custom-html') is not None
+    # Video stays external in assets/media/ even in single-file mode
+    vid_src = soup.select_one('#video-direct video')["src"]
+    assert vid_src.startswith("assets/media/")
+    assert (out_dir / vid_src).is_file()
 
     # Collada Three.js bundle & WASM graph mask are inlined
     assert "ColladaLoader" in html_text

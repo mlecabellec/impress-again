@@ -15,6 +15,8 @@ SUPPORTED_SLIDE_TYPES = frozenset(
         "dot",
         "mermaid",
         "navigation",
+        "video",
+        "python",
     }
 )
 
@@ -58,9 +60,15 @@ class RenderingConfig:
     max_scale: float = 2.0
     min_scale: float = 0.25
     plantuml_server: str = "https://www.plantuml.com/plantuml/svg"
+    plantuml_offline: bool = False
+    plantuml_local_cmd: str = ""
     mermaid_theme: str = "dark"
     grid_spacing_x: float = 1400.0
     grid_spacing_y: float = 1050.0
+    allow_python_snippets: bool = True
+    embed_videos: bool = False
+    code_highlight: bool = True
+    math: bool = True
 
 
 @dataclass
