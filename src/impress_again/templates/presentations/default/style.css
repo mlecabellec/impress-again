@@ -688,22 +688,116 @@ html, body {
   min-width: 0;
 }
 
-/* ---------- Incremental Fragments ---------- */
+/* ---------- Incremental Fragments & Effects ---------- */
 .fragment {
   opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.35s ease, transform 0.35s ease;
+  transform: translateY(12px);
+  transition: opacity 0.35s ease, transform 0.35s ease, color 0.3s ease, background-color 0.3s ease;
   pointer-events: none;
 }
 
-.fragment.ia-frag-zoom {
-  transform: scale(0.92);
+.fragment.ia-frag-fade-in { transform: none; }
+.fragment.ia-frag-fade-up { transform: translateY(16px); }
+.fragment.ia-frag-fade-left { transform: translateX(24px); }
+.fragment.ia-frag-fade-right { transform: translateX(-24px); }
+.fragment.ia-frag-zoom,
+.fragment.ia-frag-zoom-in { transform: scale(0.9); }
+
+.fragment.ia-frag-highlight,
+.fragment.ia-frag-strike,
+.fragment.ia-frag-fade-out {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
 }
 
 .fragment.ia-visible {
   opacity: 1;
   transform: none;
   pointer-events: auto;
+}
+
+.fragment.ia-frag-highlight.ia-visible {
+  background: rgba(56, 189, 248, 0.22);
+  border-radius: 6px;
+  padding: 2px 6px;
+  color: #e0f2fe;
+}
+
+.fragment.ia-frag-strike.ia-visible {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+
+.fragment.ia-frag-fade-out.ia-visible {
+  opacity: 0.12;
+}
+
+/* ---------- Automatic Entrance Animations (on .step.active) ---------- */
+@keyframes iaFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes iaFadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes iaFadeLeft { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes iaFadeRight { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes iaZoomIn { from { opacity: 0; transform: scale(0.88); } to { opacity: 1; transform: scale(1); } }
+@keyframes iaPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+
+.ia-anim,
+[class*="anim-"] {
+  opacity: 0;
+}
+
+.step.active .ia-anim-fade-in,
+.step.active .anim-fade-in {
+  animation: iaFadeIn var(--ia-duration, 500ms) ease-out var(--ia-delay, 0ms) both;
+}
+
+.step.active .ia-anim-fade-up,
+.step.active .anim-fade-up {
+  animation: iaFadeUp var(--ia-duration, 500ms) ease-out var(--ia-delay, 0ms) both;
+}
+
+.step.active .ia-anim-fade-left,
+.step.active .anim-fade-left {
+  animation: iaFadeLeft var(--ia-duration, 500ms) ease-out var(--ia-delay, 0ms) both;
+}
+
+.step.active .ia-anim-fade-right,
+.step.active .anim-fade-right {
+  animation: iaFadeRight var(--ia-duration, 500ms) ease-out var(--ia-delay, 0ms) both;
+}
+
+.step.active .ia-anim-zoom-in,
+.step.active .anim-zoom-in {
+  animation: iaZoomIn var(--ia-duration, 500ms) ease-out var(--ia-delay, 0ms) both;
+}
+
+.step.active .ia-anim-pulse,
+.step.active .anim-pulse {
+  opacity: 1;
+  animation: iaPulse var(--ia-duration, 900ms) ease-in-out var(--ia-delay, 0ms) 2;
+}
+
+/* ---------- Stepped SVG / Diagram Highlighting ---------- */
+.ia-svg-steps svg .ia-svg-dim {
+  opacity: 0.22;
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+
+.ia-svg-steps svg .ia-svg-focus {
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.75));
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fragment,
+  .ia-anim,
+  [class*="anim-"] {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* ---------- Offline KaTeX Math ---------- */
@@ -873,8 +967,11 @@ html, body {
     box-shadow: none !important;
   }
 
-  .fragment {
+  .fragment,
+  .ia-anim,
+  [class*="anim-"] {
     opacity: 1 !important;
     transform: none !important;
+    animation: none !important;
   }
 }

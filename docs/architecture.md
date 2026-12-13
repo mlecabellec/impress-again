@@ -46,16 +46,23 @@ Loads and validates `presentation.yaml` into typed dataclasses (`PresentationCon
 - When `use_wasm: true`, `graph_mask.wasm` (`compute_hops`) executes the BFS directly in linear WebAssembly memory; when `use_wasm: false` (or if WebAssembly is unavailable), an identical pure-JS BFS solver runs seamlessly.
 - Hidden slides receive the `.ia-masked` class (`display: none` + `content-visibility: hidden` fallback) and trigger custom `impress-again:mask` / `impress-again:unmask` lifecycle events so heavy Collada Three.js canvases and videos automatically pause/unmount and resume lazily on visibility.
 
-### 4. Client-Side Diagram, Table & 3D Runtime (`templates/presentations/default/runtime.js`)
-All third-party libraries are vendored as classic browser IIFE/UMD bundles so presentations work offline even from `file://`:
+### 4. Client-Side Runtime, Video Player, Animations & Air-Gapped Assets (`runtime.js`, `style.css`)
+All third-party libraries are vendored as classic browser IIFE/UMD bundles so presentations work 100% offline in air-gapped environments and over `file://`:
 - **Graphviz DOT**: `@hpcc-js/wasm-graphviz` (WASM).
 - **Mermaid**: `mermaid.min.js` v11.
-- **PlantUML**: `pako_deflate.min.js` + standard PlantUML base64 alphabet encoder requesting SVG from the configured `plantuml_server` URL (with graceful offline source fallback if unreachable).
+- **PlantUML**: Optional build-time offline rendering via local `plantuml` CLI (`plantuml_offline.py` -> inline `<svg>`), or client-side `pako_deflate.min.js` encoder with graceful offline source fallback.
 - **D3.js**: `d3.min.js` v7 + `d3.layout.cloud.js` powering custom scripts and built-in bar, line, and word-cloud renderers.
-- **Dynamic CSV Tables**: Zero-dependency interactive widget providing real-time text filtering, multi-column sorting, and configurable pagination.
-- **Collada 3D**: `three-collada.min.js` (Three.js + `ColladaLoader` + `OrbitControls`), parsing `.dae` XML directly in memory (`ColladaLoader.parse`) so single-file `file://` presentations never hit CORS restrictions.
+- **Offline Math (KaTeX)**: Vendored `katex.min.js` + `katex.min.css` with all 20 `.woff2` fonts base64-inlined; bundled on demand when `$...$` / `$$...$$` math is present.
+- **Build-Time Syntax Highlighting**: Pygments highlights fenced code blocks at build time with optional line numbers, line focus (`{2-4}`), and multi-step line focus (`{1-2 | 4-6 | all}`).
+- **Autonomous Video Player (`video_renderer.py`)**: Zero-dependency custom HTML5 video controls (play/pause, seek, time, mute, speed, fullscreen, start/end trim, autoplay on `stepenter` with muted fallback, pause on `stepleave`/`mask`). Videos stay external in `assets/media/` even in `--single-file` mode by default (`embed_videos: false`).
+- **Build-Time Python HTML (`python_runner.py`)**: Executes ` ```python-html ` blocks and `python` (`.py`) slides at build time with helper context (`read_csv`, `read_yaml`, `read_json`, `bundle_media`, `escape_html`), AST-checked during `validate`.
+- **4-Layer Markdown-Native Animations**: Incremental lists (`::: incremental`), synced fragments (`::: fragment`), CSS entrance animations (`::: animate`), stepped code & SVG focus (`::: svg-steps`), and native Web Animations API (` ```timeline `) — respecting `prefers-reduced-motion` and `@media print`.
+- **Presenter Tools**: Dual-screen Presenter Console (`P`), Laser Pointer (`L`), Chalkboard Drawing Overlay (`D` / `C`), `@media print` PDF handout mode, and live-reload dev server (`serve --watch`).
+- **Automatic 3D Positioning (`auto_layout.py`)**: `validate --auto-position` computes collision-free 3D `(x, y, z, rx, ry, rz)` (`layered3d`, `helix`, `sphere`, `grid3d`) and writes them back into `dots/*.dot`.
+- **Collada 3D**: `three-collada.min.js` (Three.js + `ColladaLoader` + `OrbitControls`), parsing `.dae` XML directly in memory (`ColladaLoader.parse`).
 
-### 5. Autonomous Packaging & Build Helpers (`scripts/build_binary.py`, `helpers/`)
-- Uses PyInstaller (`--onefile`) including `src/impress_again/templates/` and `src/impress_again/vendor/` via `--add-data`, resolving runtime paths through `sys._MEIPASS` when frozen.
+### 5. Autonomous Packaging, Built-in Themes & Build Helpers (`scripts/build_binary.py`, `helpers/`)
+- Built-in themes: `default` (dark) and `light`, overridable via `<presentation>/templates/`.
+- Uses PyInstaller (`--onefile`) including `src/impress_again/templates/`, `src/impress_again/vendor/`, `markdown.extensions`, and `pygments.lexers`/`pygments.formatters` via `--add-data`/`--collect-submodules`, resolving runtime paths through `sys._MEIPASS` when frozen.
 - The default presentation template pads `#impress` `data-width` and `data-height` with a `48px` viewport margin on each side for clean slide framing.
 - Linux build and environment automation scripts in `helpers/` (`check-prereqs.sh`, `setup-venv.sh`, `setup-deps.sh`, `build.sh`) orchestrate prerequisite detection, virtual environment setup (`uv` or `venv`/`pip`), test execution, binary packaging + smoke tests, and `mkdocs-kit` documentation builds.

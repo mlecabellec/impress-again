@@ -4,13 +4,14 @@ Autonomous Python presentation generator producing interactive 3D **impress.js**
 
 ## Highlights
 
-- **Single Autonomous Binary**: Packaged with PyInstaller (`scripts/build_binary.py`) including all templates and vendored JavaScript/WebAssembly libraries.
-- **Multi-DOT Graph Layout**: Combines all `dots/*.dot` files into a unified 3D navigation graph with absolute (`x, y, z, rx, ry, rz`) and relative (`dx, dy, dz, drx, dry, drz`) positioning plus deterministic grid fallback.
-- **Rich Slide Types**:
-  - `markdown`: PlantUML (SVG), Mermaid, Graphviz DOT, dynamic CSV tables (paging, filtering, sorting), custom D3.js scripts, pre-configured D3 bar/line/word-cloud charts, images/SVG/video embedding, internal slide links.
-  - `svg`, `html`, `collada` (Three.js + ColladaLoader + OrbitControls), `plantuml`, `dot`, `mermaid`, and auto-generated `navigation` slides.
+- **Single Autonomous Binary**: Packaged with PyInstaller (`scripts/build_binary.py`) including all templates (`default` & `light` themes) and vendored JavaScript/WebAssembly/KaTeX libraries.
+- **Multi-DOT Graph Layout & Auto-3D Positioning**: Combines all `dots/*.dot` files into a unified 3D navigation graph with absolute/relative positioning plus `validate --auto-position --layout [layered3d|helix|sphere|grid3d]` to persist collision-free 3D coordinates into `dots/*.dot`.
+- **Rich Slide Types & Air-Gapped Extensions**:
+  - `markdown`: PlantUML (remote or `--offline-plantuml` build-time SVG), Mermaid, Graphviz DOT, dynamic CSV tables, D3.js charts/word-cloud/custom scripts, **autonomous embedded HTML5 video player** (` ```video ` & inline attributes), **build-time Python HTML snippets** (` ```python-html `), **4-layer Markdown-native animations** (`::: incremental`, `::: fragment`, `::: animate`, stepped code `{1-2 | 4-6 | all}`, `::: svg-steps`, WAAPI ` ```timeline `), multi-column layouts (`::: columns`), speaker notes (`::: notes`), offline KaTeX math, build-time Pygments highlighting, and internal slide links.
+  - `svg`, `html`, `collada` (Three.js), `plantuml`, `dot`, `mermaid`, `video`, `python` (`.py`), and auto-generated `navigation` slides.
+- **Presenter & Authoring Tools**: Dual-screen Presenter Console (`P`), Laser Pointer (`L`), Chalkboard Drawing Overlay (`D`/`C`), `@media print` PDF handouts, and live-reload dev server (`impress-again serve <deck> --watch`).
 - **Dynamic Masking in `impress.js`**: Owned `impress.js` v2.0.0 extended with `all`, `active`, `neighbors`, and `hops` (`N`) undirected graph masking powered by `graph_mask.wasm` (with pure-JS fallback) and lazy media pausing/unmounting.
-- **Single-File Portable HTML**: Embeds CSS, JS, WASM (base64), images, SVGs, videos, CSV data, and Collada `.dae` XML models into a single `.html` file usable offline via `file://`.
+- **Portable Air-Gapped Single-File HTML**: Embeds CSS, JS, WASM (base64), KaTeX fonts, images, SVGs, CSV data, and Collada `.dae` XML models into a single `.html` file usable offline via `file://`, while keeping video files external in `assets/media/` by default (`--embed-videos` optional).
 
 ## Quick Start
 

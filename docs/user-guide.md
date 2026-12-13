@@ -46,7 +46,24 @@ rendering:
   default_height: 768
   transition_duration: 800
   plantuml_server: "https://www.plantuml.com/plantuml/svg"
+  plantuml_offline: false        # true -> render PlantUML locally at build time (air-gapped)
   mermaid_theme: "dark"
+  allow_python_snippets: true    # Enable ```python-html blocks and .py slides
+  embed_videos: false            # Keep video files in assets/media/ even in --single-file mode
+  code_highlight: true           # Build-time Pygments highlighting
+  math: true                     # Offline vendored KaTeX math ($...$ / $$...$$)
+```
+
+> **Built-in Themes**: Set `template: "default"` (dark) or `template: "light"`, or point to a custom template directory.
+
+## Automatic 3D Positioning (`validate --auto-position`)
+
+```bash
+# Persist collision-free 3D coordinates (x, y, z, rx, ry, rz) for unpositioned slides into dots/*.dot
+impress-again validate my-deck --auto-position --layout layered3d
+
+# Supported layouts: layered3d | helix | sphere | grid3d
+# Add --overwrite-positions to recompute all slides
 ```
 
 ## DOT Graph Syntax (`dots/*.dot`)
@@ -123,20 +140,46 @@ Worker,45,WARN
 - **Word cloud from YAML**: ` ```d3-wordcloud ` (`file:` or inline YAML list of `{text, size}` or mapping `word: weight`)
 - **Custom D3 script**: ` ```d3 ` (receives `container`, `d3`, `width`, `height`)
 
+### Autonomous Embedded Video Player
+
+- Dedicated `video` slideType (`.mp4`, `.webm`, `.ogv`, `.mov`) or Markdown inline attributes:
+  `![Demo](media/demo.mp4){width=75% layout=left autoplay loop}`
+- Or full YAML ` ```video ` block (`src`, `poster`, `caption`, `layout` [`center`|`left`|`right`|`full`|`cover`], `fit`, `width`, `height`, `aspect`, `autoplay`, `loop`, `muted`, `controls`, `start`, `end`, `playback_rate`).
+- In `--single-file` mode, video files stay external in `assets/media/` by default (pass `--embed-videos` to base64-inline them).
+
+### Build-Time Python HTML Snippets
+
+- Use ` ```python-html ` blocks in Markdown or dedicated `python` (`.py`) slides to dynamically generate HTML via `render(ctx)`, `html = ...`, or `print(...)`.
+- Helpers available in `ctx`: `read_file`, `read_csv`, `read_yaml`, `read_json`, `bundle_media`, `escape_html`.
+- Control execution with `rendering.allow_python_snippets` or `--allow-python/--no-python`.
+
+### 4-Layer Markdown-Native Animations
+
+1. **Incremental lists & synced fragments**: `::: incremental fade-left ... :::` and `::: fragment 1 zoom-in ... :::` (effects: `fade-in`, `fade-up`, `fade-left`, `fade-right`, `zoom-in`, `highlight`, `strike`, `fade-out`).
+2. **Entrance animations on slide enter**: `::: animate fade-up delay=200ms duration=500ms ... :::`.
+3. **Stepped code focus & SVG walkthrough**: ```` ```python {1-2 | 4-6 | all} linenos ```` and `::: svg-steps #nodeA | #nodeB | all ... :::`.
+4. **Declarative WAAPI timelines**: ` ```timeline ` YAML list of `{target, on: enter|click:N, effect, duration, delay, easing, keyframes}`.
+
+### Multi-Column Layouts, Offline Math, Speaker Notes & Presenter Tools
+
+- **Columns**: `::: columns 2:1 ... ||| ... :::` (or nested `::: col` blocks).
+- **Offline KaTeX Math**: `$E = mc^2$` and `$$...$$` (vendored JS/CSS with inlined `.woff2` fonts).
+- **Speaker Notes & Shortcuts**: `::: notes ... :::` — press **P** for Presenter Console, **L** for Laser Pointer, **D** for Drawing Mode (**C** to clear), and browser Print for clean `@media print` PDF handouts.
+
 ### Media & Slide Links
 
 - Images & SVG: `![Diagram](diagram.svg)` or `![Photo](photo.png)`
-- Videos: `![Demo video](demo.mp4)` (automatically rendered as an HTML5 `<video controls>` element and embedded in single-file mode)
 - Slide links: `[Jump to Architecture](#arch)` (smoothly transitions via `impress().goto('arch')`)
 
 ## CLI Commands
 
 ```bash
-impress-again init <dir>                     # Scaffold a starter presentation
-impress-again validate <dir> [--create-missing] # Validate YAML, DOT graphs, files, and links (optional stub creation)
-impress-again build <dir> -o <out> [--single-file] [--wasm / --no-wasm]
-impress-again serve <out> [--port 8080]      # Preview built presentation locally
-impress-again help [topic]                   # Built-in offline reference manual
+impress-again init <dir>                                          # Scaffold a starter presentation
+impress-again validate <dir> [--create-missing] [--auto-position --layout layered3d]
+impress-again build <dir> -o <out> [--single-file] [--offline-plantuml] [--allow-python|--no-python]
+impress-again serve <out> [--port 8080]                           # Preview built presentation
+impress-again serve <deck> --watch [--port 8080]                  # Live-reload dev server
+impress-again help [topic]                                        # Built-in offline reference manual
 ```
 
 For automated Linux environment setup, testing, standalone binary packaging, and documentation builds, see [Build Helpers](build-helpers.md).

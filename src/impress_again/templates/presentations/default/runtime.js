@@ -842,29 +842,224 @@
     });
   }
 
-  // ---------- Incremental Fragments ----------
-  function getOrderedFragments(stepEl) {
+  // ---------- Unified Slide Stepping (Fragments, Stepped Code, SVG Focus, WAAPI Timelines) ----------
+  var stepClickCounters = new WeakMap();
+
+  var WAAPI_PRESETS = {
+    "fade-in": [{ opacity: 0 }, { opacity: 1 }],
+    "fade-up": [
+      { opacity: 0, transform: "translateY(22px)" },
+      { opacity: 1, transform: "translateY(0)" },
+    ],
+    "slide-left": [
+      { opacity: 0, transform: "translateX(36px)" },
+      { opacity: 1, transform: "translateX(0)" },
+    ],
+    "slide-right": [
+      { opacity: 0, transform: "translateX(-36px)" },
+      { opacity: 1, transform: "translateX(0)" },
+    ],
+    "zoom-in": [
+      { opacity: 0, transform: "scale(0.84)" },
+      { opacity: 1, transform: "scale(1)" },
+    ],
+    pulse: [
+      { transform: "scale(1)" },
+      { transform: "scale(1.06)" },
+      { transform: "scale(1)" },
+    ],
+    shake: [
+      { transform: "translateX(0)" },
+      { transform: "translateX(-8px)" },
+      { transform: "translateX(8px)" },
+      { transform: "translateX(-4px)" },
+      { transform: "translateX(0)" },
+    ],
+  };
+
+  function runWaapiTimelines(stepEl, triggerName) {
+    if (!stepEl) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    stepEl.querySelectorAll(".ia-timeline[data-timeline-b64]").forEach(function (node) {
+      var entries = [];
+      try {
+        entries = JSON.parse(decodeB64Utf8(node.dataset.timelineB64));
+      } catch (_err) {
+        return;
+      }
+      entries.forEach(function (item) {
+        if (!item || String(item.on || "enter").toLowerCase() !== triggerName) return;
+        var selector = item.target;
+        if (!selector) return;
+        var targets = stepEl.querySelectorAll(selector);
+        var frames = Array.isArray(item.keyframes)
+          ? item.keyframes
+          : WAAPI_PRESETS[String(item.effect || "fade-up").toLowerCase()] || WAAPI_PRESETS["fade-up"];
+        var opts = {
+          duration: Number(item.duration || 500),
+          delay: Number(item.delay || 0),
+          easing: String(item.easing || "ease-out"),
+          fill: "both",
+        };
+        targets.forEach(function (el) {
+          if (typeof el.animate === "function") {
+            el.animate(frames, opts);
+          }
+        });
+      });
+    });
+  }
+
+  function applyCodeStepHighlight(blockEl, stepIdx) {
+    var groups = [];
+    try {
+      groups = JSON.parse(blockEl.dataset.iaCodeSteps || "[]");
+    } catch (_err) {
+      return;
+    }
+    if (!groups.length) return;
+    var clamped = Math.max(0, Math.min(stepIdx, groups.length - 1));
+    blockEl.dataset.iaCodeStepIdx = String(clamped);
+    var activeLines = groups[clamped] || [];
+    var activeSet = {};
+    activeLines.forEach(function (ln) { activeSet[String(ln)] = true; });
+    var hasFocus = activeLines.length > 0;
+    blockEl.classList.toggle("ia-code-focused", hasFocus);
+
+    var lineSpans = blockEl.querySelectorAll('span[id^="ia-cl-"]');
+    lineSpans.forEach(function (sp, idx) {
+      var lineNo = String(idx + 1);
+      sp.classList.toggle("hll", Boolean(activeSet[lineNo]));
+    });
+  }
+
+  function applySvgStepFocus(wrapEl, stepIdx) {
+    var steps = [];
+    try {
+      steps = JSON.parse(wrapEl.dataset.iaSvgSteps || "[]");
+    } catch (_err) {
+      return;
+    }
+    var svg = wrapEl.querySelector("svg");
+    if (!svg || !steps.length) return;
+    wrapEl.dataset.iaSvgStepIdx = String(stepIdx);
+    var allShapes = svg.querySelectorAll("g, path, rect, circle, ellipse, polygon, line, text");
+    allShapes.forEach(function (el) {
+      el.classList.remove("ia-svg-dim", "ia-svg-focus");
+    });
+    if (stepIdx < 0 || stepIdx >= steps.length) return;
+    var sel = String(steps[stepIdx] || "").trim();
+    if (!sel || sel.toLowerCase() === "all") return;
+
+    allShapes.forEach(function (el) { el.classList.add("ia-svg-dim"); });
+    try {
+      svg.querySelectorAll(sel).forEach(function (el) {
+        el.classList.remove("ia-svg-dim");
+        el.classList.add("ia-svg-focus");
+        el.querySelectorAll("*").forEach(function (child) {
+          child.classList.remove("ia-svg-dim");
+          child.classList.add("ia-svg-focus");
+        });
+      });
+    } catch (_err) {}
+  }
+
+  function getOrderedFragmentGroups(stepEl) {
     if (!stepEl) return [];
     var list = Array.prototype.slice.call(stepEl.querySelectorAll(".fragment"));
-    return list
-      .map(function (el, domIdx) {
-        var idxAttr = el.getAttribute("data-fragment-index");
-        var order = idxAttr !== null && !isNaN(Number(idxAttr)) ? Number(idxAttr) : domIdx;
-        return { el: el, order: order, domIdx: domIdx };
-      })
-      .sort(function (a, b) {
-        return a.order !== b.order ? a.order - b.order : a.domIdx - b.domIdx;
-      })
-      .map(function (item) { return item.el; });
+    var groupsMap = {};
+    var orderKeys = [];
+    var autoKey = 10000;
+    list.forEach(function (el) {
+      var idxAttr = el.getAttribute("data-step") || el.getAttribute("data-fragment-index");
+      var key = idxAttr !== null && !isNaN(Number(idxAttr)) ? Number(idxAttr) : autoKey++;
+      if (!groupsMap[key]) {
+        groupsMap[key] = [];
+        orderKeys.push(key);
+      }
+      groupsMap[key].push(el);
+    });
+    orderKeys.sort(function (a, b) { return a - b; });
+    return orderKeys.map(function (k) { return groupsMap[k]; });
+  }
+
+  function hasPendingSlideSteps(stepEl) {
+    if (!stepEl) return false;
+    var groups = getOrderedFragmentGroups(stepEl);
+    if (groups.some(function (grp) { return grp.some(function (f) { return !f.classList.contains("ia-visible"); }); })) {
+      return true;
+    }
+    var codeBlocks = stepEl.querySelectorAll(".ia-code-block[data-ia-code-steps]");
+    for (var i = 0; i < codeBlocks.length; i++) {
+      var cSteps = JSON.parse(codeBlocks[i].dataset.iaCodeSteps || "[]");
+      var cIdx = Number(codeBlocks[i].dataset.iaCodeStepIdx || "0");
+      if (cIdx + 1 < cSteps.length) return true;
+    }
+    var svgWraps = stepEl.querySelectorAll(".ia-svg-steps[data-ia-svg-steps]");
+    for (var j = 0; j < svgWraps.length; j++) {
+      var sSteps = JSON.parse(svgWraps[j].dataset.iaSvgSteps || "[]");
+      var sIdx = Number(svgWraps[j].dataset.iaSvgStepIdx || "-1");
+      if (sIdx + 1 < sSteps.length) return true;
+    }
+    return false;
+  }
+
+  function hasRevealedSlideSteps(stepEl) {
+    if (!stepEl) return false;
+    var groups = getOrderedFragmentGroups(stepEl);
+    if (groups.some(function (grp) { return grp.some(function (f) { return f.classList.contains("ia-visible"); }); })) {
+      return true;
+    }
+    var codeBlocks = stepEl.querySelectorAll(".ia-code-block[data-ia-code-steps]");
+    for (var i = 0; i < codeBlocks.length; i++) {
+      if (Number(codeBlocks[i].dataset.iaCodeStepIdx || "0") > 0) return true;
+    }
+    var svgWraps = stepEl.querySelectorAll(".ia-svg-steps[data-ia-svg-steps]");
+    for (var j = 0; j < svgWraps.length; j++) {
+      if (Number(svgWraps[j].dataset.iaSvgStepIdx || "-1") >= 0) return true;
+    }
+    return false;
   }
 
   function advanceFragmentOrNext() {
     var active = document.querySelector("#impress .step.active");
-    var frags = getOrderedFragments(active);
-    for (var i = 0; i < frags.length; i++) {
-      if (!frags[i].classList.contains("ia-visible")) {
-        frags[i].classList.add("ia-visible");
-        return true;
+    if (active) {
+      var nextClick = (stepClickCounters.get(active) || 0) + 1;
+      // 1. Reveal next fragment group
+      var groups = getOrderedFragmentGroups(active);
+      for (var i = 0; i < groups.length; i++) {
+        if (groups[i].some(function (f) { return !f.classList.contains("ia-visible"); })) {
+          groups[i].forEach(function (f) { f.classList.add("ia-visible"); });
+          stepClickCounters.set(active, nextClick);
+          runWaapiTimelines(active, "click:" + nextClick);
+          return true;
+        }
+      }
+      // 2. Advance stepped code highlighting
+      var codeBlocks = active.querySelectorAll(".ia-code-block[data-ia-code-steps]");
+      for (var c = 0; c < codeBlocks.length; c++) {
+        var cSteps = JSON.parse(codeBlocks[c].dataset.iaCodeSteps || "[]");
+        var cIdx = Number(codeBlocks[c].dataset.iaCodeStepIdx || "0");
+        if (cIdx + 1 < cSteps.length) {
+          applyCodeStepHighlight(codeBlocks[c], cIdx + 1);
+          stepClickCounters.set(active, nextClick);
+          runWaapiTimelines(active, "click:" + nextClick);
+          return true;
+        }
+      }
+      // 3. Advance stepped SVG focus
+      var svgWraps = active.querySelectorAll(".ia-svg-steps[data-ia-svg-steps]");
+      for (var s = 0; s < svgWraps.length; s++) {
+        var sSteps = JSON.parse(svgWraps[s].dataset.iaSvgSteps || "[]");
+        var sIdx = Number(svgWraps[s].dataset.iaSvgStepIdx || "-1");
+        if (sIdx + 1 < sSteps.length) {
+          applySvgStepFocus(svgWraps[s], sIdx + 1);
+          stepClickCounters.set(active, nextClick);
+          runWaapiTimelines(active, "click:" + nextClick);
+          return true;
+        }
       }
     }
     if (impressApi) impressApi.next();
@@ -873,11 +1068,34 @@
 
   function retreatFragmentOrPrev() {
     var active = document.querySelector("#impress .step.active");
-    var frags = getOrderedFragments(active);
-    for (var i = frags.length - 1; i >= 0; i--) {
-      if (frags[i].classList.contains("ia-visible")) {
-        frags[i].classList.remove("ia-visible");
-        return true;
+    if (active) {
+      var curClick = stepClickCounters.get(active) || 0;
+      // Reverse order: SVG steps -> code steps -> fragments
+      var svgWraps = active.querySelectorAll(".ia-svg-steps[data-ia-svg-steps]");
+      for (var s = svgWraps.length - 1; s >= 0; s--) {
+        var sIdx = Number(svgWraps[s].dataset.iaSvgStepIdx || "-1");
+        if (sIdx >= 0) {
+          applySvgStepFocus(svgWraps[s], sIdx - 1);
+          stepClickCounters.set(active, Math.max(0, curClick - 1));
+          return true;
+        }
+      }
+      var codeBlocks = active.querySelectorAll(".ia-code-block[data-ia-code-steps]");
+      for (var c = codeBlocks.length - 1; c >= 0; c--) {
+        var cIdx = Number(codeBlocks[c].dataset.iaCodeStepIdx || "0");
+        if (cIdx > 0) {
+          applyCodeStepHighlight(codeBlocks[c], cIdx - 1);
+          stepClickCounters.set(active, Math.max(0, curClick - 1));
+          return true;
+        }
+      }
+      var groups = getOrderedFragmentGroups(active);
+      for (var i = groups.length - 1; i >= 0; i--) {
+        if (groups[i].some(function (f) { return f.classList.contains("ia-visible"); })) {
+          groups[i].forEach(function (f) { f.classList.remove("ia-visible"); });
+          stepClickCounters.set(active, Math.max(0, curClick - 1));
+          return true;
+        }
       }
     }
     if (impressApi) impressApi.prev();
@@ -1258,18 +1476,14 @@
         clearDrawing();
       } else if (key === " " || key === "ArrowRight" || key === "ArrowDown" || key === "PageDown") {
         var active = document.querySelector("#impress .step.active");
-        var frags = getOrderedFragments(active);
-        var hasHidden = frags.some(function (f) { return !f.classList.contains("ia-visible"); });
-        if (hasHidden) {
+        if (hasPendingSlideSteps(active)) {
           ev.preventDefault();
           ev.stopPropagation();
           advanceFragmentOrNext();
         }
       } else if (key === "ArrowLeft" || key === "ArrowUp" || key === "PageUp") {
         var activePrev = document.querySelector("#impress .step.active");
-        var fragsPrev = getOrderedFragments(activePrev);
-        var hasShown = fragsPrev.some(function (f) { return f.classList.contains("ia-visible"); });
-        if (hasShown) {
+        if (hasRevealedSlideSteps(activePrev)) {
           ev.preventDefault();
           ev.stopPropagation();
           retreatFragmentOrPrev();
@@ -1296,6 +1510,7 @@
     hydrateStep(stepEl);
     updateHud(stepEl.id);
     syncPresenterConsole(stepEl);
+    runWaapiTimelines(stepEl, "enter");
   });
 
   document.addEventListener("impress:stepleave", function (event) {

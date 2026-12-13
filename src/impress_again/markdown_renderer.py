@@ -39,6 +39,7 @@ _CUSTOM_FENCES = {
     "video",
     "python-html",
     "py-html",
+    "timeline",
 }
 
 _FENCE_RE = re.compile(
@@ -65,7 +66,19 @@ _COL_SUBBLOCK_RE = re.compile(
     r"(?m)^:::[ \t]*col[ \t]*\n(?P<body>.*?)\n:::[ \t]*$", re.DOTALL | re.IGNORECASE
 )
 _FRAGMENT_BLOCK_RE = re.compile(
-    r"(?m)^:::[ \t]*fragment(?:[ \t]+(?P<effect>[A-Za-z0-9_-]+))?[ \t]*\n(?P<body>.*?)\n:::[ \t]*$",
+    r"(?m)^:::[ \t]*fragment(?:[ \t]+(?P<args>[^\n]+))?[ \t]*\n(?P<body>.*?)\n:::[ \t]*$",
+    re.DOTALL | re.IGNORECASE,
+)
+_INCREMENTAL_BLOCK_RE = re.compile(
+    r"(?m)^:::[ \t]*incremental(?:[ \t]+(?P<effect>[A-Za-z0-9_-]+))?[ \t]*\n(?P<body>.*?)\n:::[ \t]*$",
+    re.DOTALL | re.IGNORECASE,
+)
+_ANIMATE_BLOCK_RE = re.compile(
+    r"(?m)^:::[ \t]*animate(?:[ \t]+(?P<args>[^\n]+))?[ \t]*\n(?P<body>.*?)\n:::[ \t]*$",
+    re.DOTALL | re.IGNORECASE,
+)
+_SVG_STEPS_BLOCK_RE = re.compile(
+    r"(?m)^:::[ \t]*svg-steps[ \t]+(?P<steps>[^\n]+)\n(?P<body>.*?)\n:::[ \t]*$",
     re.DOTALL | re.IGNORECASE,
 )
 
@@ -173,29 +186,44 @@ def _load_wordcloud_words(
     return meta, words
 
 
-def _parse_highlight_lines(meta: str) -> tuple[list[int], bool]:
-    """Parse `{2-4,7}` line highlight specs and `linenos` flag from code fence meta."""
+def _parse_line_spec(spec: str) -> list[int]:
+    lines: list[int] = []
+    cleaned = spec.strip().lower()
+    if not cleaned or cleaned in {"all", "none", "*"}:
+        return []
+    for part in cleaned.split(","):
+        part = part.strip()
+        if "-" in part:
+            pieces = part.split("-", 1)
+            if pieces[0].strip().isdigit() and pieces[1].strip().isdigit():
+                start, end = int(pieces[0].strip()), int(pieces[1].strip())
+                if start <= end:
+                    lines.extend(range(start, end + 1))
+        elif part.isdigit():
+            lines.append(int(part))
+    return sorted(set(lines))
+
+
+def _parse_highlight_lines(meta: str) -> tuple[list[int], list[list[int]], bool]:
+    """Parse `{2-4,7}` or stepped `{1-2 | 4-6 | all}` line specs and `linenos` flag."""
     hl_lines: list[int] = []
+    step_groups: list[list[int]] = []
     linenos = "linenos" in meta.lower()
     brace_match = re.search(r"\{([^}]+)\}", meta)
     if brace_match:
-        for part in brace_match.group(1).split(","):
-            part = part.strip()
-            if "-" in part:
-                pieces = part.split("-", 1)
-                if pieces[0].strip().isdigit() and pieces[1].strip().isdigit():
-                    start, end = int(pieces[0].strip()), int(pieces[1].strip())
-                    if start <= end:
-                        hl_lines.extend(range(start, end + 1))
-            elif part.isdigit():
-                hl_lines.append(int(part))
-    return sorted(set(hl_lines)), linenos
+        raw = brace_match.group(1)
+        if "|" in raw:
+            step_groups = [_parse_line_spec(group) for group in raw.split("|")]
+            hl_lines = step_groups[0] if step_groups else []
+        else:
+            hl_lines = _parse_line_spec(raw)
+    return hl_lines, step_groups, linenos
 
 
 def _highlight_code_block(lang: str, meta: str, body: str, bundler: AssetBundler) -> str:
-    """Render a build-time Pygments highlighted code block with optional line focus."""
+    """Render a build-time Pygments highlighted code block with optional line focus or stepping."""
     bundler.features.pygments = True
-    hl_lines, linenos = _parse_highlight_lines(meta)
+    hl_lines, step_groups, linenos = _parse_highlight_lines(meta)
     try:
         lexer = get_lexer_by_name(lang) if lang else TextLexer()
     except ClassNotFound:
@@ -205,12 +233,16 @@ def _highlight_code_block(lang: str, meta: str, body: str, bundler: AssetBundler
         cssclass="ia-codehilite",
         hl_lines=hl_lines,
         linenos="table" if linenos else False,
+        linespans="ia-cl" if step_groups else "",
         noclasses=False,
     )
     rendered = pygments_highlight(body, lexer, formatter)
-    focus_class = " ia-code-focused" if hl_lines else ""
+    focus_class = " ia-code-focused" if (hl_lines or step_groups) else ""
+    steps_attr = ""
+    if step_groups:
+        steps_attr = f' data-ia-code-steps="{html.escape(json.dumps(step_groups))}"'
     lang_badge = f'<span class="ia-code-lang">{html.escape(lang)}</span>' if lang else ""
-    return f'<div class="ia-code-block{focus_class}">{lang_badge}{rendered}</div>'
+    return f'<div class="ia-code-block{focus_class}"{steps_attr}>{lang_badge}{rendered}</div>'
 
 
 def _render_custom_fence(
@@ -363,6 +395,17 @@ def _render_custom_fence(
             bundler=bundler,
         )
         return f'<div class="ia-widget ia-python-html" id="{widget_id}">{generated}</div>'
+
+    if norm == "timeline":
+        parsed = yaml.safe_load(body)
+        if not isinstance(parsed, list):
+            raise ValueError(
+                f"```timeline block in {source_file} must be a YAML list of animation steps."
+            )
+        return (
+            f'<div class="ia-timeline" id="{widget_id}" '
+            f'data-timeline-b64="{_b64_json(parsed)}" hidden></div>'
+        )
 
     return ""
 
@@ -560,17 +603,83 @@ def render_markdown_slide(
 
     processed_md = _COLUMNS_BLOCK_RE.sub(_replace_columns, processed_md)
 
-    # 6. Fragment blocks (`::: fragment [effect] ... :::`)
+    # 6. Incremental list blocks (`::: incremental [effect] ... :::`)
+    def _replace_incremental_block(match: re.Match[str]) -> str:
+        effect = (match.group("effect") or "fade-up").strip()
+        inner_html = _md_to_html(match.group("body").strip())
+        frag_cls = f"fragment ia-frag-{html.escape(effect)}"
+        # Tag every <li> as an incremental fragment
+        inner_html = re.sub(
+            r"<li(\s+[^>]*)?>",
+            lambda m: (
+                f'<li class="{frag_cls}"{m.group(1) or ""}>'
+                if not (m.group(1) and "class=" in m.group(1))
+                else re.sub(
+                    r'class="([^"]*)"',
+                    rf'class="\1 {frag_cls}"',
+                    m.group(0),
+                    count=1,
+                )
+            ),
+            inner_html,
+        )
+        return f"\n\n{_stash(f'<div class=\"ia-incremental\">{inner_html}</div>')}\n\n"
+
+    processed_md = _INCREMENTAL_BLOCK_RE.sub(_replace_incremental_block, processed_md)
+
+    # 7. Entrance animation blocks (`::: animate <effect> [delay=200ms] [duration=500ms] ... :::`)
+    def _replace_animate_block(match: re.Match[str]) -> str:
+        args_raw = (match.group("args") or "fade-up").strip()
+        tokens = args_raw.split()
+        effect = "fade-up"
+        styles: list[str] = []
+        for tok in tokens:
+            if "=" in tok:
+                k, v = tok.split("=", 1)
+                k = k.strip().lower()
+                v = v.strip()
+                if k in {"delay", "duration"} and re.match(r"^\d+(?:\.\d+)?(?:ms|s)$", v):
+                    styles.append(f"--ia-{k}: {v}")
+            else:
+                effect = tok.strip().lower()
+        style_attr = f' style="{html.escape("; ".join(styles))}"' if styles else ""
+        inner_html = _md_to_html(match.group("body").strip())
+        snippet = f'<div class="ia-anim ia-anim-{html.escape(effect)}"{style_attr}>{inner_html}</div>'
+        return f"\n\n{_stash(snippet)}\n\n"
+
+    processed_md = _ANIMATE_BLOCK_RE.sub(_replace_animate_block, processed_md)
+
+    # 8. Stepped SVG / Diagram focus blocks (`::: svg-steps #a | #b,#c ... :::`)
+    def _replace_svg_steps_block(match: re.Match[str]) -> str:
+        raw_steps = match.group("steps").strip()
+        step_list = [s.strip() for s in raw_steps.split("|") if s.strip()]
+        inner_html = _md_to_html(match.group("body").strip())
+        steps_attr = html.escape(json.dumps(step_list))
+        snippet = f'<div class="ia-svg-steps" data-ia-svg-steps="{steps_attr}">{inner_html}</div>'
+        return f"\n\n{_stash(snippet)}\n\n"
+
+    processed_md = _SVG_STEPS_BLOCK_RE.sub(_replace_svg_steps_block, processed_md)
+
+    # 9. Fragment blocks (`::: fragment [step] [effect] ... :::`)
     def _replace_fragment_block(match: re.Match[str]) -> str:
-        effect = (match.group("effect") or "").strip()
+        args_raw = (match.group("args") or "").strip()
+        step_attr = ""
+        effect = ""
+        for tok in args_raw.split():
+            if tok.isdigit():
+                step_attr = f' data-fragment-index="{tok}"'
+            elif tok.startswith("step=") and tok[5:].isdigit():
+                step_attr = f' data-fragment-index="{tok[5:]}"'
+            else:
+                effect = tok.strip().lower()
         extra_cls = f" ia-frag-{html.escape(effect)}" if effect else ""
         inner_html = _md_to_html(match.group("body").strip())
-        snippet = f'<div class="fragment{extra_cls}">{inner_html}</div>'
+        snippet = f'<div class="fragment{extra_cls}"{step_attr}>{inner_html}</div>'
         return f"\n\n{_stash(snippet)}\n\n"
 
     processed_md = _FRAGMENT_BLOCK_RE.sub(_replace_fragment_block, processed_md)
 
-    # 7. Render remaining Markdown
+    # 10. Render remaining Markdown
     html_body = _md_to_html(processed_md)
 
     # Restore custom placeholders (loop twice in case a column/fragment contained nested placeholders)

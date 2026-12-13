@@ -117,13 +117,18 @@ Fenced code blocks:
   ```video        Autonomous HTML5 video player (options: src, poster, caption, layout, fit,
                   width, height, aspect, autoplay, loop, muted, controls, start, end, playback_rate)
   ```python-html  Build-time Python snippet rendering dynamic HTML (via render(ctx), html, or print)
-  ```lang {2-4}   Build-time Pygments syntax highlighting with optional line focus & linenos
+  ```lang {2-4}   Build-time Pygments syntax highlighting with line focus, linenos, or stepped
+                  groups: ```python {1-2 | 4-6 | all} linenos
+  ```timeline     Declarative WAAPI animations (YAML list of target, on: enter|click:N, effect, duration)
 
-Layouts, Notes, Fragments & Math:
-  ::: columns 2:1 ... ||| ... :::   Multi-column responsive grid layout
-  ::: fragment [zoom] ... :::       Incremental step-by-step reveal (or {.fragment} via attr_list)
-  ::: notes ... :::                 Speaker notes shown in Presenter Console (press P)
-  $E = mc^2$ / $$...$$              Offline KaTeX math rendering (vendored JS/CSS/fonts)
+Layouts, Animations, Notes & Math:
+  ::: columns 2:1 ... ||| ... :::        Multi-column responsive grid layout
+  ::: incremental [fade-left] ... :::    Auto-fragment every bullet in a list
+  ::: fragment [step] [effect] ... :::   Step-by-step reveal (fade-in/up/left/right, zoom-in, highlight, strike, fade-out)
+  ::: animate fade-up delay=200ms :::    Automatic entrance animation on slide enter
+  ::: svg-steps #a | #b,#c | all :::     Step-by-step SVG / diagram element highlighting
+  ::: notes ... :::                      Speaker notes shown in Presenter Console (press P)
+  $E = mc^2$ / $$...$$                   Offline KaTeX math rendering (vendored JS/CSS/fonts)
 
 Media & internal links:
   ![Caption](media/img.png)                      Raster image (copied or base64-inlined)
@@ -156,7 +161,7 @@ JINJA2 TEMPLATE OVERRIDE HIERARCHY
 Templates resolve in the following priority order:
   1. <presentation_dir>/templates/
   2. Custom directory configured via `template:` in presentation.yaml
-  3. Built-in presentation theme (templates/presentations/<name>/)
+  3. Built-in presentation theme (templates/presentations/<name>/: "default", "light")
   4. Built-in default theme (templates/presentations/default/)
   5. Built-in slide templates (templates/slides/<slideType>.html.j2)
 
