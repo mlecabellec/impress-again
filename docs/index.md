@@ -37,3 +37,9 @@ impress-again serve build/my-deck --port 8080
 # Detect prerequisites, prepare .venv, install dependencies, run tests, build binary & docs
 ./helpers/build.sh
 ```
+
+## Third-Party Components & Acknowledgments
+
+**impress-again** incorporates and relies on many remarkable open-source libraries (including `impress.js`, `D3.js`, `d3-cloud`, `Mermaid`, `@hpcc-js/wasm-graphviz`, `Three.js`, `pako`, `KaTeX`, `Click`, `Jinja2`, `Python-Markdown`, `pydot`, `Pygments`, `PyYAML`, `PyInstaller`, and optional `PlantUML`). Many thanks to all their authors and maintainers!
+
+See [Third-Party Components, Licenses & Acknowledgments](third-party-licenses.md) for the complete inventory, license terms, copyright owners, and project links.

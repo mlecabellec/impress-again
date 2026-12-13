@@ -44,3 +44,47 @@ Self-documented Linux helper scripts in [`helpers/`](helpers/README.md) automate
 ./helpers/setup-deps.sh         # Install & verify Python dependencies
 ./helpers/build.sh              # Full build: tests + standalone binary + smoke tests + docs
 ```
+
+## Third-Party Components, Licenses & Acknowledgments
+
+**impress-again** is built upon and bundles several outstanding open-source projects so that generated presentations remain fully autonomous and usable in air-gapped environments.
+
+**Many thanks to all the authors, maintainers, and contributors** of the projects listed below for their remarkable work and generosity in sharing it with the open-source community. Every third-party component remains the property of its respective copyright holders and is used and redistributed in accordance with its original license terms (with full vendored license texts preserved under `src/impress_again/vendor/`).
+
+### Included / Vendored Client-Side Libraries
+
+| Component | Role | Owner / Authors | License | Project Home |
+| :--- | :--- | :--- | :--- | :--- |
+| **impress.js** *(modified)* | 3D spatial presentation engine + dynamic graph masking | Bartek Szopka & contributors | MIT | [impress.js.org](https://impress.js.org) · [GitHub](https://github.com/impress/impress.js) |
+| **D3.js** | Bar/line charts & custom data visualizations | Mike Bostock | ISC | [d3js.org](https://d3js.org) · [GitHub](https://github.com/d3/d3) |
+| **d3-cloud** | Word-cloud layout engine | Jason Davies | BSD-3-Clause | [GitHub](https://github.com/jasondavies/d3-cloud) |
+| **Mermaid** | Client-side diagram & flowchart rendering | Knut Sveidqvist & contributors | MIT | [mermaid.js.org](https://mermaid.js.org) · [GitHub](https://github.com/mermaid-js/mermaid) |
+| **@hpcc-js/wasm-graphviz** | WebAssembly Graphviz DOT rendering | HPCC Systems & Graphviz contributors | Apache-2.0 *(Graphviz: EPL-2.0)* | [GitHub](https://github.com/hpcc-systems/hpcc-js-wasm) · [graphviz.org](https://graphviz.org) |
+| **Three.js** *(+ ColladaLoader & OrbitControls)* | Interactive 3D Collada (`.dae`) model viewer | Mr.doob & Three.js authors | MIT | [threejs.org](https://threejs.org) · [GitHub](https://github.com/mrdoob/three.js) |
+| **pako** | Zlib/deflate compression for PlantUML encoding | Vitaly Puzrin & Andrei Tuputcyn | MIT | [GitHub](https://github.com/nodeca/pako) |
+| **KaTeX** *(with inlined `.woff2` fonts)* | Offline LaTeX math rendering | Khan Academy & contributors | MIT | [katex.org](https://katex.org) · [GitHub](https://github.com/KaTeX/KaTeX) |
+
+### Python Runtime Dependencies
+
+| Component | Role | Owner / Authors | License | Project Home |
+| :--- | :--- | :--- | :--- | :--- |
+| **Click** | CLI framework | Pallets Projects | BSD-3-Clause | [click.palletsprojects.com](https://click.palletsprojects.com/) |
+| **Jinja2** *(+ MarkupSafe)* | HTML presentation & slide templating | Pallets Projects | BSD-3-Clause | [jinja.palletsprojects.com](https://jinja.palletsprojects.com/) |
+| **Python-Markdown** | Markdown parsing & extensions | Manfred Stienstra, Yuri Takhteyev & Waylan Limberg | BSD-3-Clause | [python-markdown.github.io](https://python-markdown.github.io/) |
+| **pydot** *(+ pyparsing)* | DOT graph parsing & 3D position persistence | Ero Carrera, Peter Nowee & contributors *(pyparsing: Paul McGuire)* | MIT | [GitHub](https://github.com/pydot/pydot) |
+| **Pygments** | Build-time code syntax highlighting | Georg Brandl & Pygments team | BSD-2-Clause | [pygments.org](https://pygments.org/) |
+| **PyYAML** | YAML configuration & widget option parsing | Kirill Simonov & contributors | MIT | [pyyaml.org](https://pyyaml.org/) |
+
+### Build, Packaging, Testing, Docs & Optional Integrations
+
+| Component | Role | Owner / Authors | License | Project Home |
+| :--- | :--- | :--- | :--- | :--- |
+| **Hatchling** | PEP 517 Python build backend | Ofek Lev & PyPA | MIT | [hatch.pypa.io](https://hatch.pypa.io/) |
+| **PyInstaller** | Standalone single-file executable packaging | Hartmut Goebel, Giovanni Bajo, David Vierra, David Cortesi, Martin Zibricky & contributors | GPL-2.0-or-later *(with bootloader exception)* | [pyinstaller.org](https://pyinstaller.org/) |
+| **pytest** | Automated test runner | Holger Krekel & pytest-dev team | MIT | [docs.pytest.org](https://docs.pytest.org/) |
+| **Beautiful Soup 4** | HTML verification in tests | Leonard Richardson | MIT | [crummy.com/software/BeautifulSoup](https://www.crummy.com/software/BeautifulSoup/) |
+| **uv** *(optional)* | Python environment & dependency manager | Astral Software Inc. | Apache-2.0 / MIT | [docs.astral.sh/uv](https://docs.astral.sh/uv/) |
+| **MkDocs** & **Material for MkDocs** | Documentation site generation | Tom Christie / Martin Donath & contributors | BSD-2-Clause / MIT | [mkdocs.org](https://www.mkdocs.org/) · [squidfunk.github.io/mkdocs-material](https://squidfunk.github.io/mkdocs-material/) |
+| **PlantUML** *(optional)* | Offline local CLI (`--offline-plantuml`) or remote SVG diagram server | Arnaud Roques & contributors | GPL-3.0-or-later *(other editions available)* | [plantuml.com](https://plantuml.com/) |
+
+For additional details, see [docs/third-party-licenses.md](docs/third-party-licenses.md).

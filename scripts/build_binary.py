@@ -34,6 +34,10 @@ def main() -> None:
         f"{vendor_src}{sep}impress_again/vendor",
         "--collect-submodules",
         "markdown.extensions",
+        "--collect-submodules",
+        "pygments.lexers",
+        "--collect-submodules",
+        "pygments.formatters",
         str(entry_script),
     ]
     print("Running:", " ".join(cmd))
