@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+  <asset>
+    <contributor><author>impress-again</author></contributor>
+    <created>2026-12-05T15:00:00Z</created>
+    <modified>2026-12-05T15:00:00Z</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Y_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="CyanMat-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <phong>
+            <diffuse><color sid="diffuse">0.22 0.74 0.97 1</color></diffuse>
+            <specular><color sid="specular">0.5 0.5 0.5 1</color></specular>
+            <shininess><float sid="shininess">40</float></shininess>
+          </phong>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_materials>
+    <material id="CyanMat-material" name="CyanMat">
+      <instance_effect url="#CyanMat-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="Cube-mesh" name="Cube">
+      <mesh>
+        <source id="Cube-mesh-positions">
+          <float_array id="Cube-mesh-positions-array" count="24">
+            -1 -1  1   1 -1  1   1  1  1  -1  1  1
+            -1 -1 -1   1 -1 -1   1  1 -1  -1  1 -1
+          </float_array>
+          <technique_common>
+            <accessor source="#Cube-mesh-positions-array" count="8" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="Cube-mesh-vertices">
+          <input semantic="POSITION" source="#Cube-mesh-positions"/>
+        </vertices>
+        <triangles material="CyanMat-material" count="12">
+          <input semantic="VERTEX" source="#Cube-mesh-vertices" offset="0"/>
+          <p>
+            0 1 2  0 2 3
+            1 5 6  1 6 2
+            5 4 7  5 7 6
+            4 0 3  4 3 7
+            3 2 6  3 6 7
+            4 5 1  4 1 0
+          </p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="Cube" name="Cube" type="NODE">
+        <matrix sid="transform">1 0 0 0  0 1 0 0  0 0 1 0  0 0 0 1</matrix>
+        <instance_geometry url="#Cube-mesh">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="CyanMat-material" target="#CyanMat-material"/>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

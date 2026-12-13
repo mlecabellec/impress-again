@@ -1,0 +1,28 @@
+title: "04 - impress-again Complete Feature Showcase"
+author: "impress-again"
+description: "Comprehensive air-gapped showcase exercising every slide type, 4-layer Markdown animations, embedded video player, Python HTML snippets, diagrams, D3 charts, KaTeX math, Pygments highlighting, multi-DOT 3D layout, and dynamic WASM masking."
+template: "default"
+first_slide: "welcome"
+single_file: true
+use_wasm: true
+
+navigation:
+  mode: "both"
+  generate_overview: true
+  generate_branch_hubs: true
+
+masking:
+  mode: "hops"
+  hops: 2
+
+rendering:
+  default_width: 1120
+  default_height: 800
+  transition_duration: 750
+  plantuml_server: "https://www.plantuml.com/plantuml/svg"
+  plantuml_offline: true
+  mermaid_theme: "dark"
+  allow_python_snippets: true
+  embed_videos: false
+  code_highlight: true
+  math: true

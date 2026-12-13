@@ -162,6 +162,11 @@ def _load_wordcloud_words(
             )
         meta = {k: v for k, v in raw_yaml.items() if k != "file"}
         words_raw = yaml.safe_load(resolved.read_text(encoding="utf-8"))
+        if isinstance(words_raw, dict) and "words" in words_raw:
+            for k, v in words_raw.items():
+                if k != "words" and k not in meta:
+                    meta[k] = v
+            words_raw = words_raw["words"]
     elif isinstance(raw_yaml, dict) and "words" in raw_yaml:
         meta = {k: v for k, v in raw_yaml.items() if k != "words"}
         words_raw = raw_yaml["words"]
@@ -585,25 +590,7 @@ def render_markdown_slide(
         for tok, orig in inline_code_tokens.items():
             processed_md = processed_md.replace(tok, orig)
 
-    # 5. Multi-column layout blocks (`::: columns [ratio] ... ||| ... :::`)
-    def _replace_columns(match: re.Match[str]) -> str:
-        ratio = (match.group("ratio") or "").strip()
-        body = match.group("body").strip()
-        sub_cols = [m.group("body").strip() for m in _COL_SUBBLOCK_RE.finditer(body)]
-        if not sub_cols:
-            sub_cols = [part.strip() for part in re.split(r"(?m)^\|\|\|[ \t]*$", body)]
-
-        col_htmls = [f'<div class="ia-col">{_md_to_html(col)}</div>' for col in sub_cols if col]
-        style_attr = ""
-        if ratio and all(p.isdigit() and int(p) > 0 for p in ratio.split(":")):
-            cols_tpl = " ".join(f"{int(p)}fr" for p in ratio.split(":"))
-            style_attr = f' style="grid-template-columns: {cols_tpl}"'
-        snippet = f'<div class="ia-columns"{style_attr}>{"".join(col_htmls)}</div>'
-        return f"\n\n{_stash(snippet)}\n\n"
-
-    processed_md = _COLUMNS_BLOCK_RE.sub(_replace_columns, processed_md)
-
-    # 6. Incremental list blocks (`::: incremental [effect] ... :::`)
+    # 5. Incremental list blocks (`::: incremental [effect] ... :::`)
     def _replace_incremental_block(match: re.Match[str]) -> str:
         effect = (match.group("effect") or "fade-up").strip()
         inner_html = _md_to_html(match.group("body").strip())
@@ -627,7 +614,7 @@ def render_markdown_slide(
 
     processed_md = _INCREMENTAL_BLOCK_RE.sub(_replace_incremental_block, processed_md)
 
-    # 7. Entrance animation blocks (`::: animate <effect> [delay=200ms] [duration=500ms] ... :::`)
+    # 6. Entrance animation blocks (`::: animate <effect> [delay=200ms] [duration=500ms] ... :::`)
     def _replace_animate_block(match: re.Match[str]) -> str:
         args_raw = (match.group("args") or "fade-up").strip()
         tokens = args_raw.split()
@@ -649,7 +636,7 @@ def render_markdown_slide(
 
     processed_md = _ANIMATE_BLOCK_RE.sub(_replace_animate_block, processed_md)
 
-    # 8. Stepped SVG / Diagram focus blocks (`::: svg-steps #a | #b,#c ... :::`)
+    # 7. Stepped SVG / Diagram focus blocks (`::: svg-steps #a | #b,#c ... :::`)
     def _replace_svg_steps_block(match: re.Match[str]) -> str:
         raw_steps = match.group("steps").strip()
         step_list = [s.strip() for s in raw_steps.split("|") if s.strip()]
@@ -660,7 +647,7 @@ def render_markdown_slide(
 
     processed_md = _SVG_STEPS_BLOCK_RE.sub(_replace_svg_steps_block, processed_md)
 
-    # 9. Fragment blocks (`::: fragment [step] [effect] ... :::`)
+    # 8. Fragment blocks (`::: fragment [step] [effect] ... :::`)
     def _replace_fragment_block(match: re.Match[str]) -> str:
         args_raw = (match.group("args") or "").strip()
         step_attr = ""
@@ -678,6 +665,25 @@ def render_markdown_slide(
         return f"\n\n{_stash(snippet)}\n\n"
 
     processed_md = _FRAGMENT_BLOCK_RE.sub(_replace_fragment_block, processed_md)
+
+    # 9. Multi-column layout blocks (`::: columns [ratio] ... ||| ... :::`)
+    # Runs AFTER inner leaf directives so nested incremental/fragment/animate/svg-steps work inside columns.
+    def _replace_columns(match: re.Match[str]) -> str:
+        ratio = (match.group("ratio") or "").strip()
+        body = match.group("body").strip()
+        sub_cols = [m.group("body").strip() for m in _COL_SUBBLOCK_RE.finditer(body)]
+        if not sub_cols:
+            sub_cols = [part.strip() for part in re.split(r"(?m)^\|\|\|[ \t]*$", body)]
+
+        col_htmls = [f'<div class="ia-col">{_md_to_html(col)}</div>' for col in sub_cols if col]
+        style_attr = ""
+        if ratio and all(p.isdigit() and int(p) > 0 for p in ratio.split(":")):
+            cols_tpl = " ".join(f"{int(p)}fr" for p in ratio.split(":"))
+            style_attr = f' style="grid-template-columns: {cols_tpl}"'
+        snippet = f'<div class="ia-columns"{style_attr}>{"".join(col_htmls)}</div>'
+        return f"\n\n{_stash(snippet)}\n\n"
+
+    processed_md = _COLUMNS_BLOCK_RE.sub(_replace_columns, processed_md)
 
     # 10. Render remaining Markdown
     html_body = _md_to_html(processed_md)

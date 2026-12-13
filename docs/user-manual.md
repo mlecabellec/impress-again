@@ -47,9 +47,9 @@ uv run python scripts/build_binary.py   # Produces dist/impress-again
 | Command | Purpose |
 | :--- | :--- |
 | `impress-again init <dir>` | Scaffold a starter presentation (`presentation.yaml`, `dots/`, `slides/`). |
-| `impress-again validate <dir> [--create-missing]` | Validate YAML config, DOT graphs, referenced files, and internal `#slide-id` links (optionally creating starter stubs for missing slide files). |
-| `impress-again build <dir>` | Generate the `impress.js` HTML5 presentation (multi-file or single-file). |
-| `impress-again serve <out>` | Serve a built presentation locally over HTTP with proper WASM/SVG/DAE MIME types. |
+| `impress-again validate <dir> [--create-missing] [--auto-position --layout layered3d]` | Validate YAML config, DOT graphs, referenced files, Python snippet syntax, and internal links; optionally create stubs or persist collision-free 3D coordinates into `dots/*.dot`. |
+| `impress-again build <dir>` | Generate the `impress.js` HTML5 presentation (`--single-file`, `--offline-plantuml`, `--allow-python/--no-python`, `--embed-videos/--external-videos`, `--wasm/--no-wasm`). |
+| `impress-again serve <out_or_src> [--watch]` | Serve a built presentation locally over HTTP, or watch a source project with `--watch` for automatic rebuild + live browser reload. |
 | `impress-again help [topic]` | Display detailed offline help (`all`, `yaml`, `dot`, `markdown`, `slides`, `masking`, `templates`, `examples`). |
 
 ### Common CLI Examples
@@ -64,17 +64,21 @@ impress-again validate my-talk
 # 2b. Validate and auto-create starter stub files for any missing slides declared in dots/*.dot
 impress-again validate my-talk --create-missing
 
+# 2c. Validate and auto-position unpositioned slides in 3D (layered3d | helix | sphere | grid3d)
+impress-again validate my-talk --auto-position --layout layered3d
+
 # 3. Build multi-file output
 impress-again build my-talk -o build/my-talk
 
-# 4. Build a single self-contained offline HTML file
-impress-again build my-talk -o build/my-talk-portable --single-file
+# 4. Build an air-gapped single-file HTML presentation (videos stay external in assets/media/ by default)
+impress-again build my-talk -o build/my-talk-portable --single-file --offline-plantuml
 
 # 5. Build with pure-JS masking fallback (disable WebAssembly masking)
 impress-again build my-talk -o build/my-talk-js --no-wasm
 
-# 6. Preview in browser
+# 6. Preview in browser (or live-reload while editing source files)
 impress-again serve build/my-talk --host 127.0.0.1 --port 8080
+impress-again serve my-talk --watch --port 8080
 ```
 
 ### Exit Codes
@@ -294,12 +298,29 @@ d3.select(container)
   .attr("fill", "#38bdf8");
 ```
 
-### Images, SVGs, Videos & Internal Slide Links
+### Images, SVGs, Autonomous Video Player & Internal Slide Links
 
 - Raster images: `![Banner](media/banner.png)` (copied to `assets/media/` or base64-inlined in single-file mode).
 - Inline SVG: `![Badge](media/badge.svg)` (embedded directly as `<svg>`).
-- Videos: `![Demo](media/clip.mp4)` (auto-upgraded to `<video controls>` with lazy pause on slide leave/mask).
+- Autonomous HTML5 Video Player:
+  - Dedicated `video` slideType (`.mp4`, `.webm`, `.ogv`, `.mov`), inline `![Demo](media/clip.mp4){width=75% layout=left autoplay loop}`, or YAML ` ```video ` blocks (`src`, `poster`, `caption`, `layout`, `fit`, `width`, `height`, `aspect`, `autoplay`, `loop`, `muted`, `controls`, `start`, `end`, `playback_rate`).
+  - Zero-dependency custom player controls embedded in `runtime.js`/`style.css`; video files remain external in `assets/media/` in `--single-file` mode unless `--embed-videos` is set.
 - Slide links: `[Jump to Architecture](#arch)` (triggers smooth `impress().goto('arch')` transition).
+
+### Build-Time Python HTML Snippets
+
+- Fenced ` ```python-html ` (or ` ```py-html `) blocks in Markdown and dedicated `python` (`.py`) slides execute at build time with `ctx` helpers (`read_file`, `read_csv`, `read_yaml`, `read_json`, `bundle_media`, `escape_html`).
+- Validated via AST syntax checks in `validate` without executing code; toggleable via `rendering.allow_python_snippets` or `--allow-python/--no-python`.
+
+### 4-Layer Markdown-Native Animations, Layouts, Math & Code Highlighting
+
+- **Incremental lists & synced fragments**: `::: incremental [effect] ... :::` and `::: fragment [step] [effect] ... :::` (`fade-in`, `fade-up`, `fade-left`, `fade-right`, `zoom-in`, `highlight`, `strike`, `fade-out`).
+- **Entrance animations**: `::: animate <effect> [delay=200ms] [duration=500ms] ... :::` gated on `.step.active` (respects `prefers-reduced-motion` and `@media print`).
+- **Stepped code focus & SVG walkthrough**: Build-time Pygments ```` ```python {1-2 | 4-6 | all} linenos ```` and `::: svg-steps #a | #b,#c | all ... :::`.
+- **WAAPI Timelines**: ` ```timeline ` YAML blocks executed via native `Element.animate()` on `enter` or `click:N`.
+- **Multi-column layouts**: `::: columns 2:1 ... ||| ... :::` (or nested `::: col`).
+- **Offline KaTeX Math**: `$...$` and `$$...$$` rendered offline with vendored JS/CSS and base64-inlined `.woff2` fonts.
+- **Speaker Notes**: `::: notes ... :::` or `<!-- notes: ... -->` displayed in the synced Presenter Console.
 
 ---
 
@@ -314,29 +335,41 @@ d3.select(container)
 
 When `use_wasm: true`, hop distances are calculated by the vendored WebAssembly module `graph_mask.wasm` (with automatic pure-JS fallback). Masked slides receive `.ia-masked` (`display: none`) and emit `impress-again:mask` / `impress-again:unmask` events to pause/resume Three.js animation loops and videos.
 
-### Keyboard & HUD Controls
+### Keyboard, Presenter & HUD Controls
 
-- **Arrow keys / Space / PageDown / PageUp**: Standard `impress.js` navigation.
-- **Floating Navigation HUD** (`navigation.mode: widgets` or `both`): Displays active slide, clickable outgoing/incoming labeled edges, masking/engine telemetry, and a toggleable interactive SVG graph mini-map.
+- **Arrow keys / Space / PageDown / PageUp**: Step through fragments, stepped code highlights, SVG focus steps, and `impress.js` slides.
+- **P**: Open dual-screen **Presenter Console** (speaker notes, current/next slide, clock, clickable resettable timer).
+- **L**: Toggle **Laser Pointer** cursor overlay.
+- **D** / **C**: Toggle **Chalkboard Drawing Overlay** (`C` clears drawings).
+- **Browser Print (`Ctrl+P`)**: Clean `@media print` 1-slide-per-page PDF handout layout.
+- **Floating Navigation HUD** (`navigation.mode: widgets` or `both`): Displays active slide, clickable outgoing/incoming labeled edges, masking/engine telemetry, quick buttons for Notes/Laser/Draw, and a toggleable interactive SVG graph mini-map.
 
 ---
 
-## 9. Customizing Templates (Jinja2)
+## 9. Customizing Templates (Jinja2) & Sample Presentations
 
 Template lookup resolves in priority order:
 
 1. `<presentation_dir>/templates/`
 2. Custom directory specified by `template:` in `presentation.yaml`
-3. Built-in presentation theme (`templates/presentations/<name>/`)
+3. Built-in presentation theme (`templates/presentations/<name>/`: `"default"` dark theme or `"light"` theme)
 4. Built-in default theme (`templates/presentations/default/`)
 5. Built-in slide templates (`templates/slides/<slideType>.html.j2`)
 
-To customize a single slide type (for example `markdown`), create `<presentation_dir>/templates/slides/markdown.html.j2`. Available context variables include `slide`, `config`, `title`, and the slide-specific content (`html_content`, `svg_content`, `collada_b64`, `diagram_b64`, `nav_links`, etc.).
+To customize a single slide type (for example `markdown`), create `<presentation_dir>/templates/slides/markdown.html.j2`. Available context variables include `slide`, `config`, `title`, and the slide-specific content (`html_content`, `svg_content`, `video_html`, `collada_b64`, `diagram_b64`, `nav_links`, etc.).
+
+### Reference Sample Presentations (`tests/presentations/`)
+
+- `01_markdown_and_data`: Markdown extensions, D3 charts, CSV tables, advanced features, and 4-layer animations.
+- `02_multimedia_and_3d`: Specialized slide types (HTML, SVG, Collada 3D, offline PlantUML, Graphviz, Mermaid, Video, Python).
+- `03_large_graph_navigation`: Multi-DOT branching graph, `active` masking, navigation overview & branch hubs, and local template override.
+- `04_all_features_showcase`: Complete air-gapped showcase exercising every slide type, 4-layer animations, video player, Python HTML, KaTeX math, Pygments stepped code, diagrams, D3 charts, and WASM masking.
 
 ---
 
-## 10. Troubleshooting
+## 10. Troubleshooting & Third-Party Licenses
 
-- **PlantUML diagrams show source fallback**: Check network reachability to `rendering.plantuml_server` or point `plantuml_server` to a local/self-hosted PlantUML or Kroki server.
+- **PlantUML diagrams in air-gapped environments**: Enable `rendering.plantuml_offline: true` (or pass `--offline-plantuml`) with local `plantuml` installed to inline SVGs at build time with zero network calls.
 - **Validation warning about `#target-id`**: Ensure the link target matches a node `id` in `dots/*.dot` (or a generated `nav-overview` / `nav-branch-<id>` slide).
-- **Single-file presentation opened via `file://`**: All JS, CSS, WASM (base64), media, CSV/YAML data, and Collada `.dae` XML are embedded directly in `index.html` and require no local HTTP server.
+- **Single-file presentation opened via `file://`**: All JS, CSS, WASM (base64), KaTeX fonts, images, SVGs, CSV/YAML data, and Collada `.dae` XML are embedded directly in `index.html`; video files stay portable in `assets/media/` alongside `index.html`.
+- **Third-Party Licenses & Acknowledgments**: See [Third-Party Licenses](third-party-licenses.md) for the complete list of included and used open-source components, licenses, owners, and project links.

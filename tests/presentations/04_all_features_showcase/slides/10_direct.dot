@@ -1,0 +1,12 @@
+digraph direct_pipeline {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#1e293b", color="#38bdf8", fontcolor="#f8fafc"];
+  edge [color="#94a3b8"];
+  YAML [label="presentation.yaml"];
+  DOT [label="dots/*.dot"];
+  WASM [label="graph_mask.wasm"];
+  HTML [label="Portable HTML5"];
+  YAML -> WASM;
+  DOT -> WASM;
+  WASM -> HTML;
+}

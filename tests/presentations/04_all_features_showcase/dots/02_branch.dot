@@ -1,0 +1,73 @@
+digraph showcase_specialized {
+  diagrams_md [id="diagrams-md"];
+
+  slide_html [
+    id="slide-html",
+    label="Custom HTML Slide",
+    file="06_custom.html",
+    slideType="html"
+  ];
+
+  slide_svg [
+    id="slide-svg",
+    label="Direct Vector SVG Slide",
+    file="07_vector.svg",
+    slideType="svg"
+  ];
+
+  slide_collada [
+    id="slide-collada",
+    label="Interactive 3D Collada Viewer",
+    file="08_model.dae",
+    slideType="collada"
+  ];
+
+  slide_puml [
+    id="slide-puml",
+    label="Direct Offline PlantUML Slide",
+    file="09_direct.puml",
+    slideType="plantuml"
+  ];
+
+  slide_dot [
+    id="slide-dot",
+    label="Direct Graphviz WASM Slide",
+    file="10_direct.dot",
+    slideType="dot"
+  ];
+
+  slide_mermaid [
+    id="slide-mermaid",
+    label="Direct Mermaid v11 Slide",
+    file="11_direct.mmd",
+    slideType="mermaid"
+  ];
+
+  slide_video [
+    id="slide-video",
+    label="Dedicated Autonomous Video Slide",
+    file="12_direct.mp4",
+    slideType="video",
+    autoplay="true",
+    loop="true",
+    muted="true"
+  ];
+
+  slide_python [
+    id="slide-python",
+    label="Dedicated Python HTML Slide",
+    file="13_direct.py",
+    slideType="python"
+  ];
+
+  diagrams_md -> slide_html [label="HTML Slide", dx=1550, dy=-550, dz=-200, drz=-6];
+  diagrams_md -> slide_video [label="Direct Video & Python", dx=1550, dy=550, dz=-200, drz=-6];
+  slide_html -> slide_svg [label="SVG Slide", dx=1550, dy=0, dz=0];
+  slide_svg -> slide_collada [label="3D Collada", dx=1550, dy=0, dz=-300, dry=15];
+  slide_collada -> slide_puml [label="Direct PlantUML", dx=1550, dy=0, dz=0, dry=-15];
+  slide_puml -> slide_dot [label="Direct Graphviz", dx=0, dy=1100, dz=0];
+  slide_dot -> slide_mermaid [label="Direct Mermaid", dx=-1550, dy=0, dz=0];
+  slide_video -> slide_python [label="Direct Python Slide", dx=1550, dy=0, dz=0];
+  slide_python -> welcome [label="Restart Showcase"];
+  slide_mermaid -> welcome [label="Restart Showcase"];
+}

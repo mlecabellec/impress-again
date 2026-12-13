@@ -1,0 +1,6 @@
+stateDiagram-v2
+  [*] --> Init
+  Init --> Validate: impress-again validate --auto-position
+  Validate --> Build: impress-again build --single-file
+  Build --> Present: Open offline index.html
+  Present --> [*]

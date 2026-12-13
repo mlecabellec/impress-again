@@ -1,0 +1,8 @@
+@startuml
+title Direct Offline PlantUML Slide
+participant "CLI" as C
+participant "plantuml_offline.py" as P
+participant "index.html" as H
+C -> P : Render .puml via local CLI
+P -> H : Inline SVG (100% air-gapped)
+@enduml

@@ -1,0 +1,43 @@
+digraph showcase_main {
+  welcome [
+    id="welcome",
+    label="impress-again — Complete Feature Showcase",
+    file="01_welcome.md",
+    slideType="markdown",
+    x=0, y=0, z=0, rx=0, ry=0, rz=0
+  ];
+
+  animations [
+    id="animations",
+    label="4-Layer Markdown-Native Animations",
+    file="02_animations.md",
+    slideType="markdown"
+  ];
+
+  video_md [
+    id="video-md",
+    label="Autonomous Video Player, Columns & Offline Math",
+    file="03_video_and_layout.md",
+    slideType="markdown"
+  ];
+
+  python_data [
+    id="python-data",
+    label="Python HTML, Dynamic CSV Table & D3 Charts",
+    file="04_python_and_data.md",
+    slideType="markdown"
+  ];
+
+  diagrams_md [
+    id="diagrams-md",
+    label="Embedded Diagrams (Offline PlantUML, Mermaid, Graphviz)",
+    file="05_diagrams_md.md",
+    slideType="markdown"
+  ];
+
+  welcome -> animations [label="4-Layer Animations", dx=1550, dy=0, dz=0];
+  welcome -> video_md [label="Video & Math", dx=1550, dy=1100, dz=-250, dry=8];
+  animations -> python_data [label="Python & D3 Data", dx=1550, dy=0, dz=-200];
+  video_md -> python_data [label="Explore Data"];
+  python_data -> diagrams_md [label="Markdown Diagrams", dx=1550, dy=0, dz=-200, drz=6];
+}

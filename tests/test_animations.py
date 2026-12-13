@@ -109,3 +109,59 @@ def test_builtin_light_theme_template(tmp_path: Path) -> None:
     html_text = res.output_html.read_text(encoding="utf-8")
     assert "Light Theme Overrides" in html_text
     assert "--ia-bg-top: #f1f5f9;" in html_text
+
+
+def test_presentation_04_all_features_showcase_airgapped(tmp_path: Path) -> None:
+    from impress_again.builder import validate_presentation
+
+    pres_dir = Path(__file__).parent / "presentations" / "04_all_features_showcase"
+    errors, warnings = validate_presentation(pres_dir)
+    assert errors == []
+    assert warnings == []
+
+    out_dir = tmp_path / "p04"
+    res = build_presentation(pres_dir, out_dir)
+    assert res.single_file is True
+    assert res.use_wasm is True
+
+    html_text = res.output_html.read_text(encoding="utf-8")
+    soup = BeautifulSoup(html_text, "html.parser")
+
+    # 100% air-gapped: zero external scripts, stylesheets, or http(s) images
+    assert soup.select("script[src]") == []
+    assert soup.select('link[rel="stylesheet"]') == []
+    assert not any(
+        img.get("src", "").startswith(("http://", "https://")) for img in soup.select("img")
+    )
+
+    # Nested animations inside ::: columns rendered properly (no raw ::: left behind)
+    anim_slide = soup.select_one("#animations")
+    assert anim_slide is not None
+    assert ":::" not in anim_slide.text
+    assert anim_slide.select_one(".ia-columns .ia-incremental li.fragment.ia-frag-fade-left") is not None
+    assert anim_slide.select_one('.ia-columns .fragment.ia-frag-zoom-in[data-fragment-index="1"]') is not None
+    assert anim_slide.select_one('.ia-columns .fragment.ia-frag-highlight[data-fragment-index="1"]') is not None
+    assert anim_slide.select_one(".ia-columns .ia-code-block[data-ia-code-steps]") is not None
+    assert anim_slide.select_one(".ia-columns .ia-svg-steps[data-ia-svg-steps] svg") is not None
+    assert anim_slide.select_one(".ia-anim.ia-anim-zoom-in") is not None
+    assert anim_slide.select_one(".ia-timeline[data-timeline-b64]") is not None
+
+    # All specialized slide types present
+    for sel in (
+        '#welcome[data-slide-type="markdown"]',
+        '#slide-html[data-slide-type="html"]',
+        '#slide-svg[data-slide-type="svg"] svg',
+        '#slide-collada[data-slide-type="collada"] .ia-collada-viewer',
+        '#slide-puml[data-slide-type="plantuml"] .ia-plantuml',
+        '#slide-dot[data-slide-type="dot"] .ia-graphviz',
+        '#slide-mermaid[data-slide-type="mermaid"] .ia-mermaid',
+        '#slide-video[data-slide-type="video"] video',
+        '#slide-python[data-slide-type="python"] .ia-custom-html',
+        '#nav-overview[data-slide-type="navigation"]',
+    ):
+        assert soup.select_one(sel) is not None, f"Missing expected selector: {sel}"
+
+    # Video files stay external in assets/media/ even in single-file mode
+    for vid in soup.select("video[src]"):
+        assert vid["src"].startswith("assets/media/")
+        assert (out_dir / vid["src"]).is_file()
