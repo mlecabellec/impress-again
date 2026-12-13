@@ -624,10 +624,12 @@ html, body {
   display: block;
   width: 100%;
   max-width: 100%;
+  min-height: 0;
   max-height: 440px;
   background: #020617;
   border: none;
   border-radius: 0;
+  cursor: pointer;
 }
 
 .ia-video-slide-figure .ia-video-player video,
@@ -643,6 +645,9 @@ html, body {
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
   background: rgba(15, 23, 42, 0.94);
   border-top: 1px solid rgba(148, 163, 184, 0.2);
 }

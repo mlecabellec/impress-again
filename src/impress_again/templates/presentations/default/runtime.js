@@ -759,10 +759,17 @@
         }
       }
 
-      function togglePlay() {
+      function togglePlay(ev) {
+        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
         if (video.paused) {
           var p = video.play();
-          if (p && typeof p.catch === "function") p.catch(function () {});
+          if (p && typeof p.catch === "function") {
+            p.catch(function () {
+              video.muted = true;
+              var p2 = video.play();
+              if (p2 && typeof p2.catch === "function") p2.catch(function () {});
+            });
+          }
         } else {
           video.pause();
         }
@@ -794,12 +801,21 @@
 
       var startSec = parseFloat(video.dataset.iaStart || "");
       var endSec = parseFloat(video.dataset.iaEnd || "");
-      video.addEventListener("loadedmetadata", function () {
+      function applyInitialMeta() {
         if (isFinite(startSec) && startSec > 0 && video.currentTime < startSec) {
           try { video.currentTime = startSec; } catch (_err) {}
         }
         syncUi();
+      }
+      video.addEventListener("loadedmetadata", applyInitialMeta);
+      video.addEventListener("durationchange", syncUi);
+      video.addEventListener("canplay", syncUi);
+      video.addEventListener("error", function () {
+        timeEl.textContent = "Video load error";
       });
+      if (video.readyState >= 1) {
+        applyInitialMeta();
+      }
       video.addEventListener("timeupdate", function () {
         if (isFinite(endSec) && endSec > 0 && video.currentTime >= endSec) {
           if (video.loop) {

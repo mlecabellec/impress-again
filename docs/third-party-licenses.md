@@ -62,3 +62,4 @@ These tools are used to build, package, test, and document **impress-again**.
 | Component | Role | Copyright Owner / Authors | License | Project Home |
 | :--- | :--- | :--- | :--- | :--- |
 | **PlantUML** *(optional)* | Offline local CLI (`--offline-plantuml`) or remote server for PlantUML SVG diagrams | Arnaud Roques & PlantUML contributors | GPL-3.0-or-later *(EPL/MIT/Apache/LGPL editions also available)* | [plantuml.com](https://plantuml.com/) · [GitHub](https://github.com/plantuml/plantuml) |
+| **MDN CC0 Sample Video** *(tests/samples)* | Short 5s H.264/AAC MP4 clip (`flower.mp4`) used in sample presentations | MDN Web Docs / Mozilla contributors | CC0 1.0 Public Domain | [MDN Interactive Examples](https://github.com/mdn/interactive-examples) |
